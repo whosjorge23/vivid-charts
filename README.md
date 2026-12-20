@@ -1,0 +1,72 @@
+# VividCharts
+
+![Swift 5.9+](https://img.shields.io/badge/Swift-5.9%2B-orange) ![iOS 17+](https://img.shields.io/badge/iOS-17%2B-blue) ![License MIT](https://img.shields.io/badge/License-MIT-green) ![Dependencies 0](https://img.shields.io/badge/Dependencies-0-green)
+
+Customizable, lightweight native SwiftUI charts for fitness, health and analytics apps. Built with SwiftUI shapes, paths and gradients, without third-party dependencies or Swift Charts.
+
+**Release status:** initial development release (0.1.0 planned). The 11 data tests passed on an iPhone 17 Pro simulator running iOS 26.5 with Xcode 26.5.
+
+## Features
+
+- Rounded bar charts with optional goal lines
+- Smooth area charts with dynamic axes
+- Interactive selection, tooltips and haptic feedback
+- Light and dark appearance, configurable themes and styles
+- Period selection, calorie and weight cards, and a calorie detail sheet
+- VoiceOver and Reduce Motion support
+- Missing-data handling
+
+## Requirements
+
+- iOS 17 or later
+- Xcode 15 or later / Swift 5.9+
+
+## Installation
+
+In Xcode, choose **File → Add Package Dependencies…** and enter `https://github.com/whosjorge23/vivid-charts.git`. Select the `main` branch until version 0.1.0 is tagged. Add the `VividCharts` product to your app target.
+
+In a Swift package manifest, add this dependency to the package's `dependencies` array.
+
+```swift
+.package(url: "https://github.com/whosjorge23/vivid-charts.git", branch: "main")
+```
+
+Add `.product(name: "VividCharts", package: "vivid-charts")` to the consuming target's dependencies. Once version 0.1.0 is tagged, replace `branch: "main"` with `from: "0.1.0"`. For local development, choose **Add Local…** and select the directory containing `Package.swift`.
+
+## Quick start
+
+```swift
+import SwiftUI
+import VividCharts
+
+struct Example: View {
+    let calories = [VividCalorieEntry(date: .now, kcal: 2156)]
+    let weights = [VividWeightEntry(date: .now, kilograms: 58.9)]
+    @State private var showDetails = false
+
+    var body: some View {
+        ScrollView {
+            VividCaloriesCard(entries: calories, goal: 2850) {
+                showDetails = true
+            }
+            VividWeightCard(entries: weights, showsPeriodSelector: true)
+        }
+        .sheet(isPresented: $showDetails) {
+            VividCaloriesDetailView(entries: calories, goal: 2850)
+                .presentationDetents([.large])
+        }
+    }
+}
+```
+
+For general-purpose charts, use `VividRoundedBarChart` and `VividSmoothAreaChart` with `[VividChartPoint]`. Configure appearance with `VividChartTheme` and `VividChartStyle`.
+
+## Demo and tests
+
+Open `Demo/VividChartsDemo.xcodeproj`, choose the VividChartsDemo scheme and an iOS 17+ simulator, then run. The demo references the local package and includes SwiftUI previews. Run tests with `xcodebuild test -scheme VividCharts -destination 'platform=iOS Simulator,name=iPhone 16'` from the repository root (adjust the simulator name to match your installation).
+
+The [integration guide](GUIDE.md) contains detailed API examples and data semantics. See [Contributing](CONTRIBUTING.md) and [Changelog](CHANGELOG.md).
+
+## License
+
+MIT — Copyright (c) 2026 Giorgio Maria Giannotta. See [LICENSE](LICENSE).

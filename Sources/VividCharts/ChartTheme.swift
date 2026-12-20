@@ -1,0 +1,78 @@
+#if os(iOS) && canImport(SwiftUI)
+import SwiftUI
+
+/// Override individual colors or supply a completely different theme to any chart/card.
+public struct VividChartTheme {
+    public var card: Color
+    public var sheet: Color
+    public var tile: Color
+    public var accent: Color
+    public var highlight: Color
+    public var gradientEnd: Color
+    public var grid: Color
+    public var secondaryText: Color
+    public var track: Color
+    public var goal: Color
+    public var tooltipBackground: Color
+    public var cornerRadius: CGFloat
+
+    public init(card: Color, sheet: Color, tile: Color, accent: Color, highlight: Color,
+                gradientEnd: Color, grid: Color, secondaryText: Color, track: Color,
+                goal: Color, tooltipBackground: Color, cornerRadius: CGFloat = 24) {
+        self.card = card; self.sheet = sheet; self.tile = tile; self.accent = accent
+        self.highlight = highlight; self.gradientEnd = gradientEnd; self.grid = grid
+        self.secondaryText = secondaryText; self.track = track; self.goal = goal
+        self.tooltipBackground = tooltipBackground; self.cornerRadius = cornerRadius
+    }
+
+    public static func standard(for scheme: ColorScheme) -> Self {
+        if scheme == .dark {
+            return Self(card: rgb(0x1C1C1E), sheet: rgb(0x101012), tile: rgb(0x232326),
+                        accent: rgb(0x20BDA5), highlight: rgb(0x32D9B9), gradientEnd: rgb(0x07574D),
+                        grid: .white.opacity(0.09), secondaryText: rgb(0xA0A0A6),
+                        track: .white.opacity(0.045), goal: rgb(0xC2D6D1), tooltipBackground: rgb(0x164C43))
+        }
+        return Self(card: rgb(0xF3F5F5), sheet: .white, tile: rgb(0xE8EDEC),
+                    accent: rgb(0x008F7A), highlight: rgb(0x006E60), gradientEnd: rgb(0x07574D),
+                    grid: .black.opacity(0.09), secondaryText: rgb(0x60676A),
+                    track: .black.opacity(0.045), goal: rgb(0x476E65), tooltipBackground: rgb(0xD5EDE7))
+    }
+
+    private static func rgb(_ hex: UInt32) -> Color {
+        Color(red: Double((hex >> 16) & 255) / 255, green: Double((hex >> 8) & 255) / 255,
+              blue: Double(hex & 255) / 255)
+    }
+}
+
+public struct VividChartStyle {
+    public var lineWidth: CGFloat
+    public var barCornerRadius: CGFloat
+    public var barWidthRatio: CGFloat
+    public var showGrid: Bool
+    public var showTooltip: Bool
+    public var showBarTracks: Bool
+    public var haptics: Bool
+    public var animated: Bool
+
+    public init(lineWidth: CGFloat = 3, barCornerRadius: CGFloat = 7, barWidthRatio: CGFloat = 0.68,
+                showGrid: Bool = true, showTooltip: Bool = true, showBarTracks: Bool = true,
+                haptics: Bool = true, animated: Bool = true) {
+        self.lineWidth = max(0.5, lineWidth); self.barCornerRadius = max(0, barCornerRadius)
+        self.barWidthRatio = min(1, max(0.1, barWidthRatio)); self.showGrid = showGrid
+        self.showTooltip = showTooltip; self.showBarTracks = showBarTracks
+        self.haptics = haptics; self.animated = animated
+    }
+}
+
+public struct VividChartPeriodSelector: View {
+    @Binding private var selection: VividChartPeriod
+    public init(selection: Binding<VividChartPeriod>) { _selection = selection }
+    public var body: some View {
+        Picker("Time range", selection: $selection) {
+            ForEach(VividChartPeriod.allCases) { period in Text(period.rawValue).tag(period) }
+        }
+        .pickerStyle(.segmented)
+        .accessibilityLabel("Chart time range")
+    }
+}
+#endif

@@ -4,12 +4,13 @@
 
 Customizable, lightweight native SwiftUI charts for fitness, health and analytics apps. Built with SwiftUI shapes, paths and gradients, without third-party dependencies or Swift Charts.
 
-**Release status:** initial development release (0.1.0 planned). The 17 tests passed on an iPhone 17 Pro simulator running iOS 26.5 with Xcode 26.5.
+**Release status:** initial development release (0.1.0 planned). The 20 tests passed on an iPhone 17 Pro simulator running iOS 26.5 with Xcode 26.5.
 
 ## Features
 
 - Rounded bar charts with optional goal lines
 - Smooth area charts with dynamic axes
+- Strength progression with daily best loads, estimated one-rep max (1RM) and a period record
 - Donut charts with a center caption and percentage legend
 - Activity heatmaps with configurable rows and intensity colors
 - Interactive selection, tooltips and haptic feedback
@@ -62,6 +63,18 @@ struct Example: View {
 ```
 
 For general-purpose charts, use `VividRoundedBarChart` and `VividSmoothAreaChart` with `[VividChartPoint]`. Configure appearance with `VividChartTheme` and `VividChartStyle`.
+
+## Strength progression
+
+```swift
+let sets = [
+    VividStrengthSet(date: .now, kilograms: 20, reps: 8)
+]
+
+VividStrengthProgressionChart(sets: sets, exercise: "Dumbbell curl", period: .month)
+```
+
+Use one exercise per chart. Tap the metric name to switch between estimated 1RM and actual load. The dotted line marks the best value in the selected period. See the [calculation details](GUIDE.md#strength-progression).
 
 ## Donut and heatmap charts
 

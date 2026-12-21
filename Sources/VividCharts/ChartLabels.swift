@@ -5,6 +5,12 @@ public struct VividChartLabels {
     public init() {}
 
     public var calories = "Calories"
+    public var strengthProgression = "Strength progression"
+    public var estimatedMax = "Estimated 1RM"
+    public var strengthLoad = "Weight lifted"
+    public var periodRecord = "Period record"
+    public var sixMonths = "6M"
+    public var year = "1Y"
     public var weight = "Weight"
     public var dailyGoal = "Daily goal"
     public var today = "Today"
@@ -74,6 +80,11 @@ public struct VividChartLabels {
         var text = Self()
         guard locale.language.languageCode?.identifier == "it" else { return text }
         text.calories = "Calorie"
+        text.strengthProgression = "Progressione della forza"
+        text.estimatedMax = "Massimale stimato (1RM)"
+        text.strengthLoad = "Carico sollevato"
+        text.periodRecord = "Record del periodo"
+        text.year = "1A"
         text.weight = "Peso"
         text.dailyGoal = "Obiettivo giornaliero"
         text.today = "Oggi"

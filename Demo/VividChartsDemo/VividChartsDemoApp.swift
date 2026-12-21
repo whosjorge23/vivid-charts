@@ -19,6 +19,9 @@ struct DemoView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     Text(italian ? "I TUOI PROGRESSI" : "YOUR PROGRESS").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    VividStrengthProgressionChart(sets: DemoData.strength,
+                        exercise: italian ? "Curl con manubri" : "Dumbbell biceps curl",
+                        referenceDate: DemoData.referenceDate, calendar: DemoData.calendar)
                     DistributionDemo()
                     VividCaloriesCard(entries: DemoData.calories, goal: DemoData.goal,
                                     referenceDate: DemoData.referenceDate, calendar: DemoData.calendar) {

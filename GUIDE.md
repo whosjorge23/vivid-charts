@@ -126,6 +126,16 @@ Pass relative weights to `VividDonutChart` using `VividDonutSegment`. Small slic
 
 Pass one value per observation to `VividHeatmapChart`. Cells fill from top to bottom, then left to right. The default five rows give a 14-column grid for 70 observations. Set `rows: 7` for weekly columns. Supply `labels` in the same order for VoiceOver. The first color represents zero, negative or nonfinite values. Positive values use the remaining colors in equal intervals up to the largest value. Supply at least two colors to override the default palette.
 
+### Strength progression
+
+Pass completed sets for a single exercise to `VividStrengthProgressionChart`. Use the optional `exercise` parameter to display a custom title. Choose the initial metric with `.load` or `.estimatedOneRepMax`. The segmented control selects rolling windows of 7, 30, 180 or 365 calendar days including the reference day. Sets after the reference instant are excluded.
+
+For multi-rep sets, the [Epley formula](https://www.rcplondon.ac.uk/media/j1llw4ul/pr_faqs_v51_aug_2025.pdf#page=18) estimates 1RM as `kilograms * (1 + reps / 30.0)`. Singles use the recorded load. The estimate is a projection. Select the load metric to see weights actually lifted.
+
+`VividChartData.strength` returns the highest valid value for each day. The chart connects recorded days across gaps and preserves their spacing. Tap or drag to inspect the nearest logged day. The headline shows the range of daily bests. The highlighted record is the maximum for the selected metric and period. Invalid loads, nonpositive rep counts and nonfinite estimates are ignored.
+
+Customize the captions with `strengthProgression`, `strengthLoad`, `estimatedMax`, `periodRecord`, `week`, `month`, `sixMonths` and `year` on `VividChartLabels`.
+
 ## 3. Components
 
 | Component | Purpose |
@@ -138,6 +148,7 @@ Pass one value per observation to `VividHeatmapChart`. Cells fill from top to bo
 | `VividMacronutrientsCard` | Carbohydrates, protein, fat and fiber with total calories |
 | `VividWorkoutActivityCard` | Active day count and intensity heatmap |
 | `VividDonutChart` | Proportional ring with center text and percentage legend |
+| `VividStrengthProgressionChart` | Daily strength history with a load or estimated 1RM selector and a period record |
 | `VividHeatmapChart` | Activity grid with a low-to-high color scale |
 | `VividChartPeriodSelector` | 1W / 2W / 1M / 3M picker |
 | `VividChartTheme` | Custom colors and light and dark palettes |
@@ -223,7 +234,7 @@ Run the following command from the package root. Adjust the simulator name to ma
 xcodebuild test -scheme VividCharts -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
 ```
 
-The 17 XCTest cases cover date ranges, aggregation, missing and invalid values, statistics, dynamic axes, daylight saving time, donut proportions, heatmap levels and localization. On Linux, `swift test` exercises only the Foundation logic. The UI components compile on iOS.
+The 20 XCTest cases cover date ranges, aggregation, missing and invalid values, statistics, dynamic axes, daylight saving time, donut proportions, heatmap levels, strength estimates and localization. On Linux, `swift test` exercises only the Foundation logic. The UI components compile on iOS.
 
 In Xcode, check the four previews, period changes, selection gestures in the sheet, missing data and both light and dark appearance. Check haptic feedback on a physical iPhone.
 
@@ -234,6 +245,7 @@ VividCharts/
 ├── Package.swift
 ├── Sources/VividCharts/
 │   ├── ChartData.swift
+│   ├── StrengthProgression.swift
 │   ├── DistributionCharts.swift
 │   ├── DistributionCards.swift
 │   ├── ChartLabels.swift
@@ -245,7 +257,8 @@ VividCharts/
 │   └── CaloriesDetailView.swift
 ├── Tests/VividChartsTests/
 │   ├── ChartDataTests.swift
-│   └── DistributionTests.swift
+│   ├── DistributionTests.swift
+│   └── StrengthTests.swift
 ├── Demo/
 │   ├── VividChartsDemo.xcodeproj/
 │   └── VividChartsDemo/

@@ -4,6 +4,14 @@ import VividCharts
 enum DemoData {
     static let calendar = Calendar(identifier: .gregorian)
     static let referenceDate = calendar.date(from: DateComponents(year: 2026, month: 12, day: 20, hour: 15))!
+    static let strength: [VividStrengthSet] = [
+        (308, 15.0, 8), (283, 15.0, 9), (251, 18.0, 8), (221, 17.5, 7),
+        (190, 17.5, 6), (107, 18.0, 7), (72, 18.0, 8), (21, 19.0, 7),
+        (5, 19.0, 9), (0, 20.0, 8)
+    ].compactMap { offset, weight, reps in
+        guard let date = calendar.date(byAdding: .day, value: -offset, to: referenceDate) else { return nil }
+        return VividStrengthSet(date: date, kilograms: weight, reps: reps)
+    }
     static let goal = 2850.0
     static let dates = VividChartData.days(for: .threeMonths, endingAt: referenceDate, calendar: calendar)
     static let calories: [VividCalorieEntry] = dates.enumerated().compactMap { index, day in

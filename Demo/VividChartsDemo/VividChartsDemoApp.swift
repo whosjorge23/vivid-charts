@@ -7,6 +7,9 @@ struct VividChartsDemoApp: App {
 }
 
 struct DemoView: View {
+    @State private var language = UserDefaults.standard.string(forKey: "DemoLanguage") ?? "system"
+    private var locale: Locale { language == "system" ? .current : Locale(identifier: language) }
+    private var italian: Bool { locale.language.languageCode?.identifier == "it" }
     @State private var showCalories = false
     @State private var appearance: ColorScheme? = nil
     @Environment(\.colorScheme) private var scheme
@@ -15,7 +18,8 @@ struct DemoView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("YOUR PROGRESS").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    Text(italian ? "I TUOI PROGRESSI" : "YOUR PROGRESS").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    DistributionDemo()
                     VividCaloriesCard(entries: DemoData.calories, goal: DemoData.goal,
                                     referenceDate: DemoData.referenceDate, calendar: DemoData.calendar) {
                         showCalories = true
@@ -23,23 +27,33 @@ struct DemoView: View {
                     VividWeightCard(entries: DemoData.weights, referenceDate: DemoData.referenceDate,
                                   calendar: DemoData.calendar, showsPeriodSelector: true)
                     Button { showCalories = true } label: {
-                        Label("Explore calorie history", systemImage: "chart.bar.xaxis")
+                        Label(italian ? "Esplora lo storico delle calorie" : "Explore calorie history", systemImage: "chart.bar.xaxis")
                             .font(.headline).frame(maxWidth: .infinity).padding(12)
                     }.buttonStyle(.borderedProminent)
-                    Text("Demo data · Dec 20, 2026").font(.caption2).foregroundStyle(.secondary)
+                    Text(italian ? "Dati demo · 20 dic 2026" : "Demo data · Dec 20, 2026").font(.caption2).foregroundStyle(.secondary)
                 }.padding(16)
             }
             .background((scheme == .dark ? Color.black : Color(uiColor: .systemGroupedBackground)).ignoresSafeArea())
-            .navigationTitle("Trends")
+            .navigationTitle(italian ? "Andamento" : "Trends")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Menu {
+                        Picker(italian ? "Lingua" : "Language", selection: $language) {
+                            Text(italian ? "Sistema" : "System").tag("system")
+                            Text("English").tag("en")
+                            Text("Italiano").tag("it")
+                        }
+                    } label: { Image(systemName: "globe") }
+                    .accessibilityLabel(italian ? "Lingua" : "Language")
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
-                        Button("System", systemImage: "iphone") { appearance = nil }
-                        Button("Light", systemImage: "sun.max") { appearance = .light }
-                        Button("Dark", systemImage: "moon") { appearance = .dark }
+                        Button(italian ? "Sistema" : "System", systemImage: "iphone") { appearance = nil }
+                        Button(italian ? "Chiaro" : "Light", systemImage: "sun.max") { appearance = .light }
+                        Button(italian ? "Scuro" : "Dark", systemImage: "moon") { appearance = .dark }
                     } label: { Image(systemName: "circle.lefthalf.filled") }
-                    .accessibilityLabel("Appearance")
+                    .accessibilityLabel(italian ? "Aspetto" : "Appearance")
                 }
             }
             .sheet(isPresented: $showCalories) {
@@ -50,6 +64,7 @@ struct DemoView: View {
             }
         }
         .tint(VividChartTheme.standard(for: scheme).accent)
+        .vividChartLanguage(locale, labels: .localized(for: locale))
         .preferredColorScheme(appearance)
     }
 }
@@ -65,4 +80,19 @@ struct DemoView: View {
     VividWeightCard(entries: DemoData.weights, referenceDate: DemoData.referenceDate,
                   calendar: DemoData.calendar, showsPeriodSelector: true)
         .padding().preferredColorScheme(.dark)
+}
+
+private struct DistributionDemo: View {
+    // Five rows per column, with 24 active days across the 70-day window.
+    private let workouts: [Double] = [
+        0, 0, 3, 2, 0,   1, 0, 0, 0, 3,   2, 1, 0, 0, 0,   3, 0, 1, 0, 0,
+        0, 3, 0, 0, 0,   0, 0, 3, 2, 0,   1, 0, 0, 0, 2,   2, 0, 0, 0, 3,
+        3, 2, 0, 0, 0,   0, 0, 2, 0, 0,   0, 0, 3, 1, 0,   0, 0, 0, 3, 0,
+        2, 0, 0, 0, 3,   0, 3, 0, 0, 0
+    ]
+
+    var body: some View {
+        VividMacronutrientsCard(carbs: 40, protein: 30, fats: 25, fiber: 5, calories: 2850)
+        VividWorkoutActivityCard(values: workouts)
+    }
 }

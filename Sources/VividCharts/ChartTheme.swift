@@ -65,14 +65,15 @@ public struct VividChartStyle {
 }
 
 public struct VividChartPeriodSelector: View {
+    @Environment(\.vividChartLabels) private var copy
     @Binding private var selection: VividChartPeriod
     public init(selection: Binding<VividChartPeriod>) { _selection = selection }
     public var body: some View {
-        Picker("Time range", selection: $selection) {
-            ForEach(VividChartPeriod.allCases) { period in Text(period.rawValue).tag(period) }
+        Picker(copy.timeRange, selection: $selection) {
+            ForEach(VividChartPeriod.allCases) { period in Text(copy.period(period)).tag(period) }
         }
         .pickerStyle(.segmented)
-        .accessibilityLabel("Chart time range")
+        .accessibilityLabel(copy.chartTimeRange)
     }
 }
 #endif

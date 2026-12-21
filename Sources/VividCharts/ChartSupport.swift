@@ -18,31 +18,33 @@ struct PlotLayout {
     func index(at x: CGFloat) -> Int { min(max(0, count - 1), max(0, Int(x / slot))) }
 }
 
-enum VividChartFormat {
-    static func number(_ value: Double?, decimals: Int = 0) -> String {
-        guard let value, value.isFinite else { return "—" }
-        return value.formatted(.number.precision(.fractionLength(decimals)))
+struct VividChartFormat {
+    let locale: Locale
+    let copy: VividChartLabels
+    func number(_ value: Double?, decimals: Int = 0) -> String {
+        guard let value, value.isFinite else { return copy.missing }
+        return value.formatted(.number.locale(locale).precision(.fractionLength(decimals)))
     }
-    static func date(_ date: Date, template: String, calendar: Calendar) -> String {
+    func date(_ date: Date, template: String, calendar: Calendar) -> String {
         let formatter = DateFormatter()
-        formatter.locale = .current
+        formatter.locale = locale
         formatter.calendar = calendar
         formatter.timeZone = calendar.timeZone
         formatter.setLocalizedDateFormatFromTemplate(template)
         return formatter.string(from: date)
     }
-    static func dateRange(_ point: VividChartPoint, calendar: Calendar) -> String {
+    func dateRange(_ point: VividChartPoint, calendar: Calendar) -> String {
         let start = date(point.date, template: "MMMd", calendar: calendar)
         guard point.endDate != point.date else { return start }
         return start + " – " + date(point.endDate, template: "MMMd", calendar: calendar)
     }
-    static func signed(_ value: Double?, decimals: Int = 1) -> String {
-        guard let value, value.isFinite else { return "—" }
+    func signed(_ value: Double?, decimals: Int = 1) -> String {
+        guard let value, value.isFinite else { return copy.missing }
         return (value > 0 ? "+" : "") + number(value, decimals: decimals)
     }
-    static func axisLabel(_ value: Double, step: Double, calories: Bool) -> String {
+    func axisLabel(_ value: Double, step: Double, calories: Bool) -> String {
         if calories && value >= 1000 {
-            return (value / 1000).formatted(.number.precision(.fractionLength(0...2))) + "k"
+            return (value / 1000).formatted(.number.locale(locale).precision(.fractionLength(0...2))) + copy.thousands
         }
         let decimals = abs(step - step.rounded()) < 0.000001 ? 0 : abs(step * 10 - (step * 10).rounded()) < 0.000001 ? 1 : 2
         return number(value, decimals: calories ? 0 : decimals)
@@ -50,6 +52,9 @@ enum VividChartFormat {
 }
 
 struct ChartAxes: View {
+    @Environment(\.vividChartLabels) private var copy
+    @Environment(\.locale) private var locale
+    private var format: VividChartFormat { .init(locale: locale, copy: copy) }
     let layout: PlotLayout
     let points: [VividChartPoint]
     let theme: VividChartTheme
@@ -76,7 +81,7 @@ struct ChartAxes: View {
                 }.stroke(theme.grid, style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
             }
             ForEach(Array(layout.axis.ticks.enumerated()), id: \.offset) { _, tick in
-                Text(VividChartFormat.axisLabel(tick, step: layout.axis.step, calories: calories))
+                Text(format.axisLabel(tick, step: layout.axis.step, calories: calories))
                     .font(.caption2.monospacedDigit()).foregroundStyle(theme.secondaryText)
                     .lineLimit(1).minimumScaleFactor(0.65)
                     .frame(width: layout.axisWidth, alignment: .trailing)
@@ -85,7 +90,7 @@ struct ChartAxes: View {
             ForEach(labelIndices, id: \.self) { index in
                 let weekly = points.count <= 7 && points.allSatisfy { $0.date == $0.endDate }
                 let w = min(layout.plotWidth, weekly ? 35.0 : 60.0)
-                Text(VividChartFormat.date(points[index].date, template: weekly ? "EEE" : "MMMd", calendar: calendar))
+                Text(format.date(points[index].date, template: weekly ? "EEE" : "MMMd", calendar: calendar))
                     .font(.caption2).foregroundStyle(theme.secondaryText)
                     .lineLimit(1).minimumScaleFactor(0.65).frame(width: w)
                     .position(x: min(layout.plotWidth - w / 2, max(w / 2, layout.x(index))), y: layout.bottom + 15)
@@ -97,13 +102,16 @@ struct ChartAxes: View {
 }
 
 struct ChartTooltip: View {
+    @Environment(\.vividChartLabels) private var copy
+    @Environment(\.locale) private var locale
+    private var format: VividChartFormat { .init(locale: locale, copy: copy) }
     let point: VividChartPoint
     let value: String
     let theme: VividChartTheme
     let calendar: Calendar
     var body: some View {
         HStack(spacing: 5) {
-            Text(VividChartFormat.dateRange(point, calendar: calendar)).foregroundStyle(theme.secondaryText)
+            Text(format.dateRange(point, calendar: calendar)).foregroundStyle(theme.secondaryText)
             Text(value).fontWeight(.semibold).foregroundStyle(theme.highlight)
         }
         .font(.caption2.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.65)
@@ -156,11 +164,12 @@ func chartAdjust(_ direction: AccessibilityAdjustmentDirection, points: [VividCh
 }
 
 struct ChartEmptyState: View {
+    @Environment(\.vividChartLabels) private var copy
     let theme: VividChartTheme
     var body: some View {
         VStack(spacing: 8) {
             Image(systemName: "chart.xyaxis.line").font(.title2)
-            Text("No data for this period").font(.footnote)
+            Text(copy.emptyPeriod).font(.footnote)
         }.foregroundStyle(theme.secondaryText).frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

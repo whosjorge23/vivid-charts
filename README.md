@@ -4,12 +4,14 @@
 
 Customizable, lightweight native SwiftUI charts for fitness, health and analytics apps. Built with SwiftUI shapes, paths and gradients, without third-party dependencies or Swift Charts.
 
-**Release status:** initial development release (0.1.0 planned). The 11 data tests passed on an iPhone 17 Pro simulator running iOS 26.5 with Xcode 26.5.
+**Release status:** initial development release (0.1.0 planned). The 17 tests passed on an iPhone 17 Pro simulator running iOS 26.5 with Xcode 26.5.
 
 ## Features
 
 - Rounded bar charts with optional goal lines
 - Smooth area charts with dynamic axes
+- Donut charts with a center caption and percentage legend
+- Activity heatmaps with configurable rows and intensity colors
 - Interactive selection, tooltips and haptic feedback
 - Light and dark appearance, configurable themes and styles
 - Period selection, calorie and weight cards, and a calorie detail sheet
@@ -60,6 +62,31 @@ struct Example: View {
 ```
 
 For general-purpose charts, use `VividRoundedBarChart` and `VividSmoothAreaChart` with `[VividChartPoint]`. Configure appearance with `VividChartTheme` and `VividChartStyle`.
+
+## Donut and heatmap charts
+
+```swift
+VividDonutChart(segments: [
+    .init("Carbs", value: 40, color: .purple),
+    .init("Protein", value: 30, color: .mint),
+    .init("Fats", value: 25, color: .orange),
+    .init("Fiber", value: 5, color: .pink)
+], centerText: 2850.formatted(), unit: "kcal")
+
+VividHeatmapChart(values: [0, 1, 3, 0, 2, 3, 1, 0, 2, 1], rows: 2)
+```
+
+## Adaptive cards and localization
+
+```swift
+VStack {
+    VividMacronutrientsCard(carbs: 40, protein: 30, fats: 25, fiber: 5, calories: 2850)
+    VividWorkoutActivityCard(values: [0, 1, 3, 0, 2, 3, 1, 0, 2, 1], rows: 2)
+}
+.environment(\.locale, Locale(identifier: "it_IT"))
+```
+
+Both cards follow light and dark mode. Use mutually exclusive shares for the donut, excluding fiber from the carbohydrate share. Write your own labels in any language with `.vividChartLanguage(locale) { labels in ... }`. English and Italian defaults are included. See the [localization guide](GUIDE.md#localization).
 
 ## Demo and tests
 

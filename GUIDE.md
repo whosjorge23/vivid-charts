@@ -14,7 +14,7 @@ VividCharts provides reusable SwiftUI components originally designed for the Tre
 2. Open `Demo/VividChartsDemo.xcodeproj` in Xcode.
 3. Choose the `VividChartsDemo` scheme and an iPhone simulator running iOS 17 or later.
 4. Press **Run** (⌘R). The project already references the local package in the parent directory.
-5. Tap the button next to Calories to open the detail sheet. Use the top-right menu to switch between System, Light and Dark. Find the previews in `Demo/VividChartsDemo/VividChartsDemoApp.swift`.
+5. Tap the button next to Calories to open the detail sheet. Use the globe menu to select English, Italian or the system language. Use the top-right menu to switch between System, Light and Dark. Find the previews in `Demo/VividChartsDemo/VividChartsDemoApp.swift`.
 
 To run on a physical device, you may need to select your team under Signing & Capabilities and change the demo bundle identifier (`com.gymbro.charts.demo`).
 
@@ -120,6 +120,12 @@ struct WeightChartOnly: View {
 
 Charts manage selection internally when you omit the optional `selection` binding. The binding holds the start date of the selected day or group of days. Set it to `nil` to restore the default highlight. Supply points with unique dates. Charts sort them chronologically and interpret a `nil` value in `VividChartPoint.value` as missing data.
 
+### Show proportions and activity
+
+Pass relative weights to `VividDonutChart` using `VividDonutSegment`. Small slices appear as circular dots when there is no room for a rounded arc. The percentage legend uses each positive finite weight divided by the total. For macronutrient calorie shares, supply calories per nutrient or percentages. The optional `centerText` and `unit` are independent of the weights.
+
+Pass one value per observation to `VividHeatmapChart`. Cells fill from top to bottom, then left to right. The default five rows give a 14-column grid for 70 observations. Set `rows: 7` for weekly columns. Supply `labels` in the same order for VoiceOver. The first color represents zero, negative or nonfinite values. Positive values use the remaining colors in equal intervals up to the largest value. Supply at least two colors to override the default palette.
+
 ## 3. Components
 
 | Component | Purpose |
@@ -129,6 +135,10 @@ Charts manage selection internally when you omit the optional `selection` bindin
 | `VividCaloriesDetailView` | Bottom sheet with a period picker, full-width chart, selection details and four metrics |
 | `VividRoundedBarChart` | Standalone bar chart with tracks, a goal line and selection |
 | `VividSmoothAreaChart` | Standalone area chart with a dynamic axis, marker and tooltip |
+| `VividMacronutrientsCard` | Carbohydrates, protein, fat and fiber with total calories |
+| `VividWorkoutActivityCard` | Active day count and intensity heatmap |
+| `VividDonutChart` | Proportional ring with center text and percentage legend |
+| `VividHeatmapChart` | Activity grid with a low-to-high color scale |
 | `VividChartPeriodSelector` | 1W / 2W / 1M / 3M picker |
 | `VividChartTheme` | Custom colors and light and dark palettes |
 | `VividChartStyle` | Line width, corner radii, bar width, grid, tooltips, tracks, haptics and animations |
@@ -168,6 +178,33 @@ struct CustomCaloriesCard: View {
 
 Tap or drag horizontally to select a day. Selection triggers haptic feedback on supported devices. Charts support the VoiceOver adjustable action and respect Reduce Motion. Animations cover appearance, selection and period changes. The curve does not interpolate between datasets.
 
+### Localization
+
+Write labels directly in the host app. Apply the modifier to one chart, a stack of cards or the parent view. The locale controls number and date formatting and reading direction. English and Italian have built-in defaults. Other languages start with English text for any fields you leave unchanged.
+
+```swift
+VStack {
+    VividMacronutrientsCard(carbs: 40, protein: 30, fats: 25, fiber: 5, calories: 2850)
+    VividWorkoutActivityCard(values: [0, 1, 3, 0, 2, 3, 1, 0, 2, 1], rows: 2)
+}
+.vividChartLanguage(Locale(identifier: "fr_FR")) { labels in
+    labels.macronutrients = "Macronutriments"
+    labels.carbs = "Glucides"
+    labels.protein = "Protéines"
+    labels.fats = "Lipides"
+    labels.fiber = "Fibres"
+    labels.workoutActivity = "Entraînement"
+    labels.activeDays = { $0 == 1 ? "1 jour" : "\($0) jours" }
+    labels.less = "Moins"
+    labels.more = "Plus"
+    labels.day = { "Jour \($0)" }
+    labels.noActivity = "Aucune activité"
+    labels.noData = "Aucune donnée"
+}
+```
+
+To reuse translations, create a `VividChartLabels` value per language and pass it to `.vividChartLanguage(locale, labels: labels)`. To keep the current locale and change only the text, use `.vividChartLabels(labels)`. The fields in [ChartLabels.swift](Sources/VividCharts/ChartLabels.swift) cover titles, units, periods, tooltips, summaries, empty states and VoiceOver. Dynamic labels accept closures for custom word order and plural forms. Pass segment names, center text, units and per-cell labels directly to standalone charts.
+
 ## 5. How charts interpret data
 
 - Rolling windows include the reference day. The 1W, 2W, 1M and 3M options span 7, 14, 30 and 90 days respectively, regardless of calendar month boundaries.
@@ -175,7 +212,7 @@ Tap or drag horizontally to select a day. Selection triggers haptic feedback on 
 - Missing days are excluded from averages and goal attainment rates. A recorded zero counts as a logged day. Today's data may still be incomplete.
 - The calorie axis starts at zero. The weight axis adds padding around the observed range and uses readable tick intervals to reveal small changes. The fill extends down to the axis minimum.
 - The weight curve connects recorded measurements across gaps without adding synthetic values. Missing days show `No data` in the tooltip. Each cubic segment stays within the range of its endpoints to prevent overshoot.
-- Date labels and numbers use the device locale. Interface text is in English. The package does not include a full String Catalog localization.
+- Date labels and numbers follow the SwiftUI locale.
 - The demo runs independently. Integrating the package into an existing app such as Gym Bro is a separate step.
 
 ## 6. Test and verify
@@ -186,7 +223,7 @@ Run the following command from the package root. Adjust the simulator name to ma
 xcodebuild test -scheme VividCharts -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
 ```
 
-The 11 XCTest cases cover date ranges, aggregation, missing and invalid values, statistics, dynamic axes and daylight saving time. On Linux, `swift test` exercises only the Foundation logic. The UI components compile on iOS.
+The 17 XCTest cases cover date ranges, aggregation, missing and invalid values, statistics, dynamic axes, daylight saving time, donut proportions, heatmap levels and localization. On Linux, `swift test` exercises only the Foundation logic. The UI components compile on iOS.
 
 In Xcode, check the four previews, period changes, selection gestures in the sheet, missing data and both light and dark appearance. Check haptic feedback on a physical iPhone.
 
@@ -197,13 +234,18 @@ VividCharts/
 ├── Package.swift
 ├── Sources/VividCharts/
 │   ├── ChartData.swift
+│   ├── DistributionCharts.swift
+│   ├── DistributionCards.swift
+│   ├── ChartLabels.swift
 │   ├── ChartTheme.swift
 │   ├── ChartSupport.swift
 │   ├── RoundedBarChart.swift
 │   ├── SmoothAreaChart.swift
 │   ├── ChartCards.swift
 │   └── CaloriesDetailView.swift
-├── Tests/VividChartsTests/ChartDataTests.swift
+├── Tests/VividChartsTests/
+│   ├── ChartDataTests.swift
+│   └── DistributionTests.swift
 ├── Demo/
 │   ├── VividChartsDemo.xcodeproj/
 │   └── VividChartsDemo/

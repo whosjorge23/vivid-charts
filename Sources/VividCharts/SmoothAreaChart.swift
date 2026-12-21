@@ -4,6 +4,9 @@ import SwiftUI
 /// A weight chart with a padded, non-zero Y domain when appropriate.
 /// Curves connect recorded measurements without overshooting their values.
 public struct VividSmoothAreaChart: View {
+    @Environment(\.vividChartLabels) private var copy
+    @Environment(\.locale) private var locale
+    private var format: VividChartFormat { .init(locale: locale, copy: copy) }
     private let points: [VividChartPoint]
     private let calendar: Calendar
     private let customTheme: VividChartTheme?
@@ -43,7 +46,7 @@ public struct VividSmoothAreaChart: View {
                         if style.showTooltip {
                             let point = points[index]
                             let width = min(layout.plotWidth, 154)
-                            ChartTooltip(point: point, value: point.value.map { "\(VividChartFormat.number($0, decimals: 1)) kg" } ?? "No data",
+                            ChartTooltip(point: point, value: point.value.map { "\(format.number($0, decimals: 1)) \(copy.kg)" } ?? copy.noData,
                                          theme: theme, calendar: calendar)
                                 .frame(width: width)
                                 .position(x: min(layout.plotWidth - width / 2, max(width / 2, layout.x(index))), y: 14)
@@ -61,18 +64,18 @@ public struct VividSmoothAreaChart: View {
             withAnimation(style.animated && !reduceMotion ? .easeOut(duration: 0.35) : nil) { appeared = true }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Weight chart")
+        .accessibilityLabel(copy.weightChart)
         .accessibilityValue(accessibleValue)
-        .accessibilityHint("Swipe up or down to explore dates.")
+        .accessibilityHint(copy.swipeHint)
         .accessibilityAdjustableAction { direction in
             chartAdjust(direction, points: points, selection: selectionBinding, style: style, reduceMotion: reduceMotion)
         }
     }
 
     private var accessibleValue: String {
-        guard hasData, let index = highlightedIndex else { return "No data" }
+        guard hasData, let index = highlightedIndex else { return copy.noData }
         let point = points[index]
-        return VividChartFormat.dateRange(point, calendar: calendar) + ", " + (point.value.map { "\(VividChartFormat.number($0, decimals: 1)) kilograms" } ?? "No data")
+        return format.dateRange(point, calendar: calendar) + ", " + (point.value.map { "\(format.number($0, decimals: 1)) \(copy.kilograms)" } ?? copy.noData)
     }
 
     private func coordinates(_ layout: PlotLayout) -> [CGPoint] {

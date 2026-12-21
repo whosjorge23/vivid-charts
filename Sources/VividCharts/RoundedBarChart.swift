@@ -4,6 +4,9 @@ import SwiftUI
 /// A zero-based calorie bar chart. Pass chronological points with unique dates.
 /// Selection is a bucket's start date, or nil for the default highlight.
 public struct VividRoundedBarChart: View {
+    @Environment(\.vividChartLabels) private var copy
+    @Environment(\.locale) private var locale
+    private var format: VividChartFormat { .init(locale: locale, copy: copy) }
     private let points: [VividChartPoint]
     private let goal: Double?
     private let calendar: Calendar
@@ -47,7 +50,7 @@ public struct VividRoundedBarChart: View {
                             p.addLine(to: CGPoint(x: layout.plotWidth, y: layout.y(goal)))
                         }.stroke(theme.goal.opacity(0.8), style: StrokeStyle(lineWidth: 1.2, dash: [4, 4]))
                         if selectedIndex == nil || !style.showTooltip {
-                            Text("\(VividChartFormat.number(goal)) goal")
+                            Text(copy.goalLine(format.number(goal)))
                                 .font(.caption2.monospacedDigit()).foregroundStyle(theme.goal)
                                 .padding(.horizontal, 7).padding(.vertical, 3)
                                 .background(theme.tooltipBackground, in: Capsule())
@@ -58,7 +61,7 @@ public struct VividRoundedBarChart: View {
                     if let index = selectedIndex, style.showTooltip {
                         let point = points[index]
                         let tooltipWidth = min(layout.plotWidth, 190)
-                        ChartTooltip(point: point, value: point.value.map { "\(VividChartFormat.number($0)) kcal" } ?? "No data",
+                        ChartTooltip(point: point, value: point.value.map { "\(format.number($0)) \(copy.kcal)" } ?? copy.noData,
                                      theme: theme, calendar: calendar)
                             .frame(width: tooltipWidth)
                             .position(x: min(layout.plotWidth - tooltipWidth / 2, max(tooltipWidth / 2, layout.x(index))), y: 14)
@@ -77,18 +80,18 @@ public struct VividRoundedBarChart: View {
             withAnimation(style.animated && !reduceMotion ? .easeOut(duration: 0.35) : nil) { appeared = true }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Calories chart")
+        .accessibilityLabel(copy.caloriesChart)
         .accessibilityValue(accessibleValue)
-        .accessibilityHint("Swipe up or down to explore dates.")
+        .accessibilityHint(copy.swipeHint)
         .accessibilityAdjustableAction { direction in
             chartAdjust(direction, points: points, selection: selectionBinding, style: style, reduceMotion: reduceMotion)
         }
     }
 
     private var accessibleValue: String {
-        guard hasData, let index = highlightedIndex else { return "No data" }
+        guard hasData, let index = highlightedIndex else { return copy.noData }
         let point = points[index]
-        return VividChartFormat.dateRange(point, calendar: calendar) + ", " + (point.value.map { "\(VividChartFormat.number($0)) kilocalories" } ?? "No data")
+        return format.dateRange(point, calendar: calendar) + ", " + (point.value.map { "\(format.number($0)) \(copy.kilocalories)" } ?? copy.noData)
     }
 
     private func bars(_ layout: PlotLayout) -> some View {

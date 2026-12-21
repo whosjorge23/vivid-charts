@@ -81,7 +81,7 @@ public struct VividCaloriesDetailView: View {
                             .frame(maxWidth: .infinity)
                     }.padding(15).background(theme.card, in: RoundedRectangle(cornerRadius: theme.cornerRadius))
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                        tile(copy.totalCalories, value: series.stats.loggedDays > 0 ? format.number(series.stats.total) : copy.missing, icon: "flame.fill", color: .orange)
+                        tile(copy.totalCalories, value: series.stats.loggedDays > 0 ? format.number(series.stats.total) : copy.missing, icon: "flame.fill", color: theme.highlight)
                         tile(copy.goalReached, value: validGoal && series.stats.loggedDays > 0 ? "\(series.stats.goalDays)/\(series.stats.loggedDays)" : copy.missing, icon: "target", color: theme.accent)
                         tile(copy.highestIntake, value: format.number(series.stats.highest), icon: "arrow.up.right", color: theme.accent)
                         tile(copy.lowestIntake, value: format.number(series.stats.lowest), icon: "arrow.down.right", color: theme.secondaryText)

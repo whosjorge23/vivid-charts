@@ -4,7 +4,7 @@
 
 Customizable, lightweight native SwiftUI charts for fitness, health and analytics apps. Built with SwiftUI shapes, paths and gradients, without third-party dependencies or Swift Charts.
 
-**Release status:** initial development release (0.1.0 planned). The 20 tests passed on an iPhone 17 Pro simulator running iOS 26.5 with Xcode 26.5.
+**Release status:** initial development release (0.1.0 planned). The 24 tests passed on an iPhone 17 Pro simulator running iOS 26.5 with Xcode 26.5.
 
 ## Features
 
@@ -14,7 +14,7 @@ Customizable, lightweight native SwiftUI charts for fitness, health and analytic
 - Donut charts with a center caption and percentage legend
 - Activity heatmaps with configurable rows and intensity colors
 - Interactive selection, tooltips and haptic feedback
-- Light and dark appearance, configurable themes and styles
+- Vivid Apps colors with adaptive light and dark themes and configurable styles
 - Period selection, calorie and weight cards, and a calorie detail sheet
 - VoiceOver and Reduce Motion support
 - Missing-data handling
@@ -80,7 +80,7 @@ Use one exercise per chart. Tap the metric name to switch between estimated 1RM 
 
 ```swift
 VividDonutChart(segments: [
-    .init("Carbs", value: 40, color: .purple),
+    .init("Carbs", value: 40, color: .indigo),
     .init("Protein", value: 30, color: .mint),
     .init("Fats", value: 25, color: .orange),
     .init("Fiber", value: 5, color: .pink)
@@ -99,7 +99,7 @@ VStack {
 .environment(\.locale, Locale(identifier: "it_IT"))
 ```
 
-Both cards follow light and dark mode. Use mutually exclusive shares for the donut, excluding fiber from the carbohydrate share. Write your own labels in any language with `.vividChartLanguage(locale) { labels in ... }`. English and Italian defaults are included. See the [localization guide](GUIDE.md#localization).
+Both cards follow light and dark mode. To change individual ring and legend colors, pass any combination of `carbsColor`, `proteinColor`, `fatsColor` and `fiberColor` to `VividMacronutrientsCard`. Omitted colors keep their adaptive defaults. Use mutually exclusive shares for the donut, excluding fiber from the carbohydrate share. Write your own labels in any language with `.vividChartLanguage(locale) { labels in ... }`. English and Italian defaults are included. See the [localization guide](GUIDE.md#localization).
 
 ## Demo and tests
 

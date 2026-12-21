@@ -130,16 +130,7 @@ public struct VividHeatmapChart: View {
     @Environment(\.colorScheme) private var scheme
     private let palette: [Color]
     private var colors: [Color] {
-        if palette.count >= 2 { return palette }
-        if scheme == .light {
-            return [.secondary.opacity(0.14), Color(red: 0.64, green: 0.89, blue: 0.78),
-                    Color(red: 0.19, green: 0.70, blue: 0.50), Color(red: 0, green: 0.43, blue: 0.30)]
-        }
-        return [
-            .secondary.opacity(0.16), Color(red: 0.11, green: 0.32, blue: 0.25),
-            Color(red: 0.15, green: 0.52, blue: 0.37),
-            Color(red: 0.31, green: 0.87, blue: 0.65)
-        ]
+        palette.count >= 2 ? palette : VividChartTheme.standard(for: scheme).activityColors(for: scheme)
     }
     private let labels: [String]
 

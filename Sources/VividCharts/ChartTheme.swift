@@ -25,17 +25,24 @@ public struct VividChartTheme {
         self.tooltipBackground = tooltipBackground; self.cornerRadius = cornerRadius
     }
 
+    /// The Vivid Apps palette. Light mode uses darker ink for small text.
     public static func standard(for scheme: ColorScheme) -> Self {
         if scheme == .dark {
             return Self(card: rgb(0x1C1C1E), sheet: rgb(0x101012), tile: rgb(0x232326),
                         accent: rgb(0x20BDA5), highlight: rgb(0x32D9B9), gradientEnd: rgb(0x07574D),
                         grid: .white.opacity(0.09), secondaryText: rgb(0xA0A0A6),
-                        track: .white.opacity(0.045), goal: rgb(0xC2D6D1), tooltipBackground: rgb(0x164C43))
+                        track: .white.opacity(0.045), goal: rgb(0xB8F4E9), tooltipBackground: rgb(0x164C43))
         }
         return Self(card: rgb(0xF3F5F5), sheet: .white, tile: rgb(0xE8EDEC),
                     accent: rgb(0x008F7A), highlight: rgb(0x006E60), gradientEnd: rgb(0x07574D),
                     grid: .black.opacity(0.09), secondaryText: rgb(0x60676A),
-                    track: .black.opacity(0.045), goal: rgb(0x476E65), tooltipBackground: rgb(0xD5EDE7))
+                    track: .black.opacity(0.045), goal: rgb(0x07574D), tooltipBackground: rgb(0xD5EDE7))
+    }
+
+    /// Invert the luminance scale on light surfaces so higher values stand out.
+    public func activityColors(for scheme: ColorScheme) -> [Color] {
+        if scheme == .dark { return [grid, gradientEnd, accent, highlight] }
+        return [grid, accent.opacity(0.35), accent, gradientEnd]
     }
 
     private static func rgb(_ hex: UInt32) -> Color {

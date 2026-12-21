@@ -157,7 +157,21 @@ Customize the captions with `strengthProgression`, `strengthLoad`, `estimatedMax
 
 ## 4. Customize appearance and interaction
 
-The default dark palette uses `#1C1C1E` for cards, `#20BDA5` for accents, `#32D9B9` for highlights and `#07574D` for gradient ends. Light mode uses light surfaces and darker greens for contrast. Components follow the app's `colorScheme` automatically.
+The default Vivid Apps dark palette uses `#1C1C1E` for cards, `#20BDA5` for accents, `#32D9B9` for highlights and `#07574D` for gradient ends. Light mode uses light surfaces and darker greens for contrast. Components follow the app's `colorScheme` automatically. The record banner uses a subtle gradient and a trophy icon. Heatmaps get brighter with activity in dark mode and darker with activity in light mode.
+
+The macronutrient card keeps a separate multicolor palette for the ring and its legend. The host app can supply one or more SwiftUI colors, including named colors with light and dark variants from an asset catalog.
+
+```swift
+VividMacronutrientsCard(
+    carbs: 40, protein: 30, fats: 25, fiber: 5, calories: 2850,
+    carbsColor: .purple, proteinColor: .mint,
+    fatsColor: .orange, fiberColor: .pink
+)
+```
+
+Omit any color or pass `nil` to use its default. The `theme` parameter controls the card background, corner radius and heading color independently. For standalone donut charts, set the color on each `VividDonutSegment`.
+
+Use `theme.activityColors(for: scheme)` for the four heatmap levels. Explicit segment colors and custom heatmap palettes take precedence.
 
 ```swift
 struct CustomCaloriesCard: View {
@@ -234,7 +248,7 @@ Run the following command from the package root. Adjust the simulator name to ma
 xcodebuild test -scheme VividCharts -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
 ```
 
-The 20 XCTest cases cover date ranges, aggregation, missing and invalid values, statistics, dynamic axes, daylight saving time, donut proportions, heatmap levels, strength estimates and localization. On Linux, `swift test` exercises only the Foundation logic. The UI components compile on iOS.
+The 24 XCTest cases cover date ranges, aggregation, missing and invalid values, statistics, dynamic axes, daylight saving time, donut proportions, heatmap levels, strength estimates, localization and theme colors. On Linux, `swift test` exercises only the Foundation logic. The UI components compile on iOS.
 
 In Xcode, check the four previews, period changes, selection gestures in the sheet, missing data and both light and dark appearance. Check haptic feedback on a physical iPhone.
 
@@ -258,7 +272,8 @@ VividCharts/
 ├── Tests/VividChartsTests/
 │   ├── ChartDataTests.swift
 │   ├── DistributionTests.swift
-│   └── StrengthTests.swift
+│   ├── StrengthTests.swift
+│   └── ThemeTests.swift
 ├── Demo/
 │   ├── VividChartsDemo.xcodeproj/
 │   └── VividChartsDemo/

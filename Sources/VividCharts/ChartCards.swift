@@ -88,7 +88,7 @@ public struct VividCaloriesCard: View {
         let series = VividChartData.calories(entries, period: period, endingAt: referenceDate, goal: goal, calendar: calendar)
         let today = series.daily.last?.value
         VStack(alignment: .leading, spacing: 12) {
-            ChartHeader(title: copy.calories, icon: "flame.fill", iconColor: .orange,
+            ChartHeader(title: copy.calories, icon: "flame.fill", iconColor: theme.highlight,
                         subtitle: copy.lastDays(period.dayCount), theme: theme, action: onOpenDetails)
             if showsPeriodSelector { VividChartPeriodSelector(selection: $period) }
             ChartHeadline(value: format.number(series.stats.average), unit: copy.kcalPerDay, theme: theme)

@@ -2,6 +2,8 @@
 
 ## [Unreleased] — planned 0.1.0
 
+- Consistent Vivid Apps colors for strength records, activity levels and calorie icons.
+- Optional per-nutrient colors for the macronutrient ring and legend, with the original multicolor defaults.
 - Strength progression with daily best loads, estimated 1RM, period records and interactive selection.
 - Initial native SwiftUI rounded bar and smooth area charts.
 - Donut charts and activity heatmaps with sample data in the demo.
@@ -11,4 +13,4 @@
 - Demo application, previews and data tests.
 - MIT license and initial contributor documentation.
 
-The demo builds with Xcode 26.5. All 20 tests passed on the iOS 26.5 simulator.
+The demo builds with Xcode 26.5. All 24 tests passed on the iOS 26.5 simulator.

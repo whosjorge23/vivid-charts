@@ -9,28 +9,50 @@ public struct VividMacronutrientsCard: View {
     private let carbs, protein, fats, fiber, calories: Double
     private let theme: VividChartTheme?
 
+    private let carbsColor, proteinColor, fatsColor, fiberColor: Color?
+
+    /// Each omitted color follows the original light and dark palettes.
     public init(carbs: Double, protein: Double, fats: Double, fiber: Double,
-                calories: Double, theme: VividChartTheme? = nil) {
+                calories: Double, theme: VividChartTheme? = nil,
+                carbsColor: Color? = nil, proteinColor: Color? = nil,
+                fatsColor: Color? = nil, fiberColor: Color? = nil) {
         self.carbs = carbs
         self.protein = protein
         self.fats = fats
         self.fiber = fiber
         self.calories = calories
+        self.carbsColor = carbsColor
+        self.proteinColor = proteinColor
+        self.fatsColor = fatsColor
+        self.fiberColor = fiberColor
         self.theme = theme
     }
 
-    public var body: some View {
+    func segments(for scheme: ColorScheme, labels: VividChartLabels) -> [VividDonutSegment] {
         let dark = scheme == .dark
+        return [
+            .init(labels.carbs, value: carbs,
+                  color: carbsColor ?? (dark ? Color(red: 0.67, green: 0.60, blue: 1) : .indigo)),
+            .init(labels.protein, value: protein,
+                  color: proteinColor ?? (dark ? Color(red: 0.31, green: 0.87, blue: 0.65)
+                                                : Color(red: 0, green: 0.58, blue: 0.42))),
+            .init(labels.fats, value: fats,
+                  color: fatsColor ?? (dark ? Color(red: 1, green: 0.71, blue: 0.38) : .orange)),
+            .init(labels.fiber, value: fiber, color: fiberColor ?? .pink)
+        ]
+    }
+
+    public var body: some View {
+        let palette = theme ?? .standard(for: scheme)
         VStack(alignment: .leading, spacing: 18) {
-            Text(copy.macronutrients).textCase(.uppercase).font(.headline).foregroundStyle(.secondary)
-            VividDonutChart(segments: [
-                .init(copy.carbs, value: carbs, color: dark ? Color(red: 0.67, green: 0.60, blue: 1) : .indigo),
-                .init(copy.protein, value: protein, color: dark ? Color(red: 0.31, green: 0.87, blue: 0.65) : Color(red: 0, green: 0.58, blue: 0.42)),
-                .init(copy.fats, value: fats, color: dark ? Color(red: 1, green: 0.71, blue: 0.38) : .orange),
-                .init(copy.fiber, value: fiber, color: .pink)
-            ], centerText: VividChartFormat(locale: locale, copy: copy).number(calories), unit: copy.kcal)
+            Text(copy.macronutrients).textCase(.uppercase).font(.headline).foregroundStyle(palette.secondaryText)
+            VividDonutChart(
+                segments: segments(for: scheme, labels: copy),
+                centerText: VividChartFormat(locale: locale, copy: copy).number(calories),
+                unit: copy.kcal
+            )
         }
-        .distributionCard(theme: theme, scheme: scheme)
+        .distributionCard(theme: palette)
     }
 }
 
@@ -50,21 +72,21 @@ public struct VividWorkoutActivityCard: View {
     }
 
     public var body: some View {
+        let palette = theme ?? .standard(for: scheme)
         VStack(alignment: .leading, spacing: 10) {
-            Text(copy.workoutActivity).textCase(.uppercase).font(.headline).foregroundStyle(.secondary)
+            Text(copy.workoutActivity).textCase(.uppercase).font(.headline).foregroundStyle(palette.secondaryText)
             Text(copy.activeDays(values.filter { $0.isFinite && $0 > 0 }.count)).font(.largeTitle.bold())
-            VividHeatmapChart(values: values, rows: rows, labels: labels)
+            VividHeatmapChart(values: values, rows: rows, colors: palette.activityColors(for: scheme), labels: labels)
         }
-        .distributionCard(theme: theme, scheme: scheme)
+        .distributionCard(theme: palette)
     }
 }
 
 private extension View {
-    func distributionCard(theme: VividChartTheme?, scheme: ColorScheme) -> some View {
-        let background = scheme == .dark ? Color(red: 0.08, green: 0.095, blue: 0.125) : Color(uiColor: .secondarySystemGroupedBackground)
-        return frame(maxWidth: .infinity, alignment: .leading)
+    func distributionCard(theme: VividChartTheme) -> some View {
+        frame(maxWidth: .infinity, alignment: .leading)
             .padding(20)
-            .background(theme?.card ?? background, in: RoundedRectangle(cornerRadius: theme?.cornerRadius ?? 24))
+            .background(theme.card, in: RoundedRectangle(cornerRadius: theme.cornerRadius))
     }
 }
 #endif

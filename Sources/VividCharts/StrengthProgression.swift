@@ -91,8 +91,6 @@ public struct VividStrengthProgressionChart: View {
 
     private var theme: VividChartTheme { customTheme ?? .standard(for: scheme) }
     private var format: VividChartFormat { .init(locale: locale, copy: copy) }
-    private var accent: Color { customTheme?.accent ?? .pink }
-    private var gold: Color { customTheme?.goal ?? Color(red: 1, green: 0.93, blue: 0.57) }
     private var metricName: String { metric == .load ? copy.strengthLoad : copy.estimatedMax }
     private func number(_ value: Double) -> String { format.number(value, decimals: 1) }
 
@@ -115,11 +113,12 @@ public struct VividStrengthProgressionChart: View {
                 }
             } label: {
                 HStack(spacing: 6) {
-                    Circle().fill(accent).frame(width: 9, height: 9)
+                    Circle().fill(theme.accent).frame(width: 9, height: 9)
                     Text(metricName).textCase(.uppercase)
                     Image(systemName: "chevron.down")
-                }.font(.caption.bold()).foregroundStyle(.primary)
+                }.font(.caption.bold()).foregroundStyle(theme.highlight)
             }
+            .tint(theme.highlight)
             if let low = values.min(), let high = values.max(), let start = days.first, let end = days.last {
                 ChartHeadline(value: low == high ? number(high) : number(low) + "–" + number(high),
                               unit: copy.kg, theme: theme)
@@ -128,12 +127,16 @@ public struct VividStrengthProgressionChart: View {
                     .font(.caption).foregroundStyle(theme.secondaryText)
                 plot(days, record: high).frame(height: 200)
                 HStack {
+                    Image(systemName: "trophy.fill").accessibilityHidden(true)
                     Text(copy.periodRecord)
                     Spacer()
                     Text(number(high) + " " + copy.kg).monospacedDigit()
                 }
-                .font(.subheadline.bold()).foregroundStyle(.black)
-                .padding(14).background(gold, in: RoundedRectangle(cornerRadius: 12))
+                .font(.subheadline.bold()).foregroundStyle(theme.highlight)
+                .padding(14)
+                .background(LinearGradient(colors: [theme.accent.opacity(0.18), theme.gradientEnd.opacity(0.09)],
+                                           startPoint: .leading, endPoint: .trailing),
+                            in: RoundedRectangle(cornerRadius: 12))
                 .accessibilityElement(children: .combine)
             } else {
                 ChartEmptyState(theme: theme).frame(height: 200)
@@ -158,7 +161,7 @@ public struct VividStrengthProgressionChart: View {
                     path.move(to: CGPoint(x: 0, y: layout.y(record)))
                     path.addLine(to: CGPoint(x: layout.plotWidth, y: layout.y(record)))
                 }
-                .stroke(scheme == .dark ? gold : Color(red: 0.61, green: 0.4, blue: 0),
+                .stroke(theme.goal.opacity(0.8),
                         style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
                 Path { path in
                     for i in indices {
@@ -166,12 +169,12 @@ public struct VividStrengthProgressionChart: View {
                         let point = CGPoint(x: layout.x(i), y: layout.y(value))
                         if path.isEmpty { path.move(to: point) } else { path.addLine(to: point) }
                     }
-                }.stroke(accent, style: StrokeStyle(lineWidth: style.lineWidth, lineJoin: .round))
+                }.stroke(theme.accent, style: StrokeStyle(lineWidth: style.lineWidth, lineJoin: .round))
                 ForEach(indices, id: \.self) { i in
                     if let value = days[i].value {
                         let active = days[i].date == selection
-                        Circle().fill(value == record ? gold : accent)
-                            .overlay(Circle().stroke(value == record ? accent : theme.card, lineWidth: 1.5))
+                        Circle().fill(value == record ? theme.highlight : theme.accent)
+                            .overlay(Circle().stroke(value == record ? theme.goal : theme.card, lineWidth: 1.5))
                             .frame(width: active ? 14 : 9, height: active ? 14 : 9)
                             .position(x: layout.x(i), y: layout.y(value))
                         if active && style.showTooltip {

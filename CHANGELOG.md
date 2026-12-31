@@ -1,7 +1,8 @@
 # Changelog
 
-## [Unreleased] — planned 0.1.0
+## [1.0.0](https://github.com/whosjorge23/vivid-charts/releases/tag/1.0.0) — 2026-12-31
 
+- Customizable chart metrics and styles with an interactive SwiftUI demo.
 - Consistent Vivid Apps colors for strength records, activity levels and calorie icons.
 - Optional per-nutrient colors for the macronutrient ring and legend, with the original multicolor defaults.
 - Strength progression with daily best loads, estimated 1RM, period records and interactive selection.

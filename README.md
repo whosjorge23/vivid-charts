@@ -4,7 +4,7 @@
 
 Customizable, lightweight native SwiftUI charts for time series, categories, proportions and intensity maps. Built with SwiftUI shapes, paths and gradients, without third-party dependencies or Swift Charts.
 
-**Release status:** initial development release (0.1.0 planned).
+**Release status:** [1.0.0 released](https://github.com/whosjorge23/vivid-charts/releases/tag/1.0.0).
 
 ## Features
 
@@ -26,15 +26,15 @@ Customizable, lightweight native SwiftUI charts for time series, categories, pro
 
 ## Installation
 
-In Xcode, choose **File → Add Package Dependencies…** and enter `https://github.com/whosjorge23/vivid-charts.git`. Select the `main` branch until version 0.1.0 is tagged. Add the `VividCharts` product to your app target.
+In Xcode, choose **File → Add Package Dependencies…** and enter `https://github.com/whosjorge23/vivid-charts.git`. Choose **Up to Next Major Version** starting at `1.0.0`. Add the `VividCharts` product to your app target.
 
 In a Swift package manifest, add this dependency to the package's `dependencies` array.
 
 ```swift
-.package(url: "https://github.com/whosjorge23/vivid-charts.git", branch: "main")
+.package(url: "https://github.com/whosjorge23/vivid-charts.git", from: "1.0.0")
 ```
 
-Add `.product(name: "VividCharts", package: "vivid-charts")` to the consuming target's dependencies. Once version 0.1.0 is tagged, replace `branch: "main"` with `from: "0.1.0"`. For local development, choose **Add Local…** and select the directory containing `Package.swift`.
+Add `.product(name: "VividCharts", package: "vivid-charts")` to the consuming target's dependencies. For local development, choose **Add Local…** and select the directory containing `Package.swift`.
 
 ## Quick start
 

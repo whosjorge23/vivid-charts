@@ -28,4 +28,11 @@ enum DemoData {
         let weight = 56.5 + Double(index) * 0.022 + Double(index % 5 - 2) * 0.08
         return VividWeightEntry(date: day, kilograms: (weight * 10).rounded() / 10)
     }
+    // Five rows per column, with 24 active days across the 70-day window.
+    static let workouts: [Double] = [
+        0, 0, 3, 2, 0,   1, 0, 0, 0, 3,   2, 1, 0, 0, 0,   3, 0, 1, 0, 0,
+        0, 3, 0, 0, 0,   0, 0, 3, 2, 0,   1, 0, 0, 0, 2,   2, 0, 0, 0, 3,
+        3, 2, 0, 0, 0,   0, 0, 2, 0, 0,   0, 0, 3, 1, 0,   0, 0, 0, 3, 0,
+        2, 0, 0, 0, 3,   0, 3, 0, 0, 0
+    ]
 }

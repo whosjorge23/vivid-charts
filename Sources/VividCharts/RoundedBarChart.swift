@@ -1,12 +1,14 @@
 #if os(iOS) && canImport(SwiftUI)
 import SwiftUI
 
-/// A zero-based calorie bar chart. Pass chronological points with unique dates.
+/// A signed bar chart. Pass chronological points with unique dates.
 /// Selection is a bucket's start date, or nil for the default highlight.
 public struct VividRoundedBarChart: View {
     @Environment(\.vividChartLabels) private var copy
     @Environment(\.locale) private var locale
     private var format: VividChartFormat { .init(locale: locale, copy: copy) }
+    private let metric: VividMetric?
+    private var presentation: VividMetric { metric ?? VividMetric(copy.barChart) }
     private let points: [VividChartPoint]
     private let goal: Double?
     private let calendar: Calendar
@@ -21,9 +23,11 @@ public struct VividRoundedBarChart: View {
     @State private var appeared = false
 
     public init(points: [VividChartPoint], goal: Double? = nil, selection: Binding<Date?>? = nil,
-                calendar: Calendar = .current, theme: VividChartTheme? = nil, style: VividChartStyle = .init()) {
-        self.points = points.map { VividChartPoint(date: $0.date, endDate: $0.endDate, value: $0.value.flatMap { $0 >= 0 ? $0 : nil }) }.sorted { $0.date < $1.date }
-        self.goal = goal.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
+                calendar: Calendar = .current, theme: VividChartTheme? = nil, style: VividChartStyle = .init(),
+                metric: VividMetric? = nil) {
+        self.metric = metric
+        self.points = points.sorted { $0.date < $1.date }
+        self.goal = goal.flatMap { $0.isFinite ? $0 : nil }
         _externalSelection = selection ?? .constant(nil); hasExternalSelection = selection != nil; self.calendar = calendar; self.customTheme = theme; self.style = style
     }
 
@@ -32,7 +36,7 @@ public struct VividRoundedBarChart: View {
     private var theme: VividChartTheme { customTheme ?? .standard(for: colorScheme) }
     private var selectedIndex: Int? { points.firstIndex { $0.id == selection } }
     private var highlightedIndex: Int? { selectedIndex ?? points.lastIndex { $0.value != nil } }
-    private var axis: VividChartAxis { .calories(points, goal: goal) }
+    private var axis: VividChartAxis { presentation.axis(points, includeZero: true, goal: goal) }
     private var hasData: Bool { points.contains { $0.value != nil } }
 
     public var body: some View {
@@ -41,16 +45,17 @@ public struct VividRoundedBarChart: View {
                                     axisWidth: min(axisWidth, proxy.size.width * 0.24), count: points.count, axis: axis)
             if hasData {
                 ZStack(alignment: .topLeading) {
-                    ChartAxes(layout: layout, points: points, theme: theme, style: style, calories: true, calendar: calendar)
+                    ChartAxes(layout: layout, points: points, theme: theme, style: style, calendar: calendar, metric: presentation)
                     bars(layout)
-                        .opacity(appeared ? 1 : 0)
+                        .opacity(appeared || !style.animated || reduceMotion ? 1 : 0)
                     if let goal {
                         Path { p in
                             p.move(to: CGPoint(x: 0, y: layout.y(goal)))
                             p.addLine(to: CGPoint(x: layout.plotWidth, y: layout.y(goal)))
                         }.stroke(theme.goal.opacity(0.8), style: StrokeStyle(lineWidth: 1.2, dash: [4, 4]))
                         if selectedIndex == nil || !style.showTooltip {
-                            Text(copy.goalLine(format.number(goal)))
+                            Text(presentation.goalLabel?(goal, locale) ?? copy.goalLine(presentation.value(goal, locale: locale)))
+                                .lineLimit(1).minimumScaleFactor(0.6)
                                 .font(.caption2.monospacedDigit()).foregroundStyle(theme.goal)
                                 .padding(.horizontal, 7).padding(.vertical, 3)
                                 .background(theme.tooltipBackground, in: Capsule())
@@ -61,8 +66,8 @@ public struct VividRoundedBarChart: View {
                     if let index = selectedIndex, style.showTooltip {
                         let point = points[index]
                         let tooltipWidth = min(layout.plotWidth, 190)
-                        ChartTooltip(point: point, value: point.value.map { "\(format.number($0)) \(copy.kcal)" } ?? copy.noData,
-                                     theme: theme, calendar: calendar)
+                        ChartTooltip(point: point, value: point.value.map { presentation.value($0, locale: locale) } ?? copy.noData,
+                                     theme: theme, calendar: calendar, caption: presentation.xLabel?(point, locale))
                             .frame(width: tooltipWidth)
                             .position(x: min(layout.plotWidth - tooltipWidth / 2, max(tooltipWidth / 2, layout.x(index))), y: 14)
                     }
@@ -80,7 +85,7 @@ public struct VividRoundedBarChart: View {
             withAnimation(style.animated && !reduceMotion ? .easeOut(duration: 0.35) : nil) { appeared = true }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(copy.caloriesChart)
+        .accessibilityLabel(presentation.title)
         .accessibilityValue(accessibleValue)
         .accessibilityHint(copy.swipeHint)
         .accessibilityAdjustableAction { direction in
@@ -91,7 +96,8 @@ public struct VividRoundedBarChart: View {
     private var accessibleValue: String {
         guard hasData, let index = highlightedIndex else { return copy.noData }
         let point = points[index]
-        return format.dateRange(point, calendar: calendar) + ", " + (point.value.map { "\(format.number($0)) \(copy.kilocalories)" } ?? copy.noData)
+        let caption = presentation.xLabel?(point, locale) ?? format.dateRange(point, calendar: calendar)
+        return caption + ", " + (point.value.map { presentation.value($0, locale: locale, spoken: true) } ?? copy.noData)
     }
 
     private func bars(_ layout: PlotLayout) -> some View {
@@ -105,14 +111,15 @@ public struct VividRoundedBarChart: View {
                         .frame(width: width, height: layout.plotHeight)
                         .position(x: layout.x(index), y: layout.top + layout.plotHeight / 2)
                 }
-                if let value = point.value, value >= 0 {
-                    let height = max(1, layout.bottom - layout.y(value))
+                if let value = point.value {
+                    let baseline = layout.y(0)
+                    let height = max(1, abs(baseline - layout.y(value)))
                     RoundedRectangle(cornerRadius: radius)
                         .fill(LinearGradient(colors: index == highlightedIndex ? [theme.highlight, theme.accent] : [theme.accent, theme.gradientEnd],
                                              startPoint: .top, endPoint: .bottom))
                         .opacity(index == highlightedIndex ? 1 : 0.82)
                         .frame(width: width, height: height)
-                        .position(x: layout.x(index), y: layout.bottom - height / 2)
+                        .position(x: layout.x(index), y: baseline + (value < 0 ? height : -height) / 2)
                 } else if index == selectedIndex {
                     RoundedRectangle(cornerRadius: radius)
                         .strokeBorder(theme.highlight.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))

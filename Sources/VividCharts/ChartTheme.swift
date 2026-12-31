@@ -60,10 +60,27 @@ public struct VividChartStyle {
     public var showBarTracks: Bool
     public var haptics: Bool
     public var animated: Bool
+    public var showAreaFill: Bool
+    public var smoothLine: Bool
+    public var showLegend: Bool
+    public var ringWidthRatio: CGFloat
+    public var ringMaxDiameter: CGFloat
+    public var cellSpacingRatio: CGFloat
+    public var cellCornerRatio: CGFloat
 
     public init(lineWidth: CGFloat = 3, barCornerRadius: CGFloat = 7, barWidthRatio: CGFloat = 0.68,
                 showGrid: Bool = true, showTooltip: Bool = true, showBarTracks: Bool = true,
-                haptics: Bool = true, animated: Bool = true) {
+                haptics: Bool = true, animated: Bool = true,
+                showAreaFill: Bool = true, smoothLine: Bool = true, showLegend: Bool = true,
+                ringWidthRatio: CGFloat = 0.13, ringMaxDiameter: CGFloat = 220,
+                cellSpacingRatio: CGFloat = 0.22, cellCornerRatio: CGFloat = 0.22) {
+        self.showAreaFill = showAreaFill
+        self.smoothLine = smoothLine
+        self.showLegend = showLegend
+        self.ringWidthRatio = ringWidthRatio
+        self.ringMaxDiameter = ringMaxDiameter
+        self.cellSpacingRatio = cellSpacingRatio
+        self.cellCornerRatio = cellCornerRatio
         self.lineWidth = max(0.5, lineWidth); self.barCornerRadius = max(0, barCornerRadius)
         self.barWidthRatio = min(1, max(0.1, barWidthRatio)); self.showGrid = showGrid
         self.showTooltip = showTooltip; self.showBarTracks = showBarTracks

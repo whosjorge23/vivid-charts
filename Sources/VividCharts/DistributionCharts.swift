@@ -10,7 +10,12 @@ enum DistributionData {
         return scaled.map { $0 / sum }
     }
 
-    static func levels(_ values: [Double], count: Int) -> [Int] {
+    static func levels(_ values: [Double], count: Int, domain: ClosedRange<Double>? = nil) -> [Int] {
+        if let domain, domain.lowerBound.isFinite, domain.upperBound.isFinite,
+           domain.lowerBound < domain.upperBound, count > 1 {
+            let axis = VividChartAxis(lower: domain.lowerBound, upper: domain.upperBound, step: 1)
+            return values.map { min(count - 1, Int(axis.fraction(for: $0) * Double(count))) }
+        }
         let peak = values.filter { $0.isFinite && $0 > 0 }.max() ?? 1
         return values.map {
             guard count > 1, $0.isFinite, $0 > 0 else { return 0 }
@@ -41,7 +46,13 @@ public struct VividDonutChart: View {
     private let centerText: String
     private let unit: String
 
-    public init(segments: [VividDonutSegment], centerText: String = "", unit: String = "") {
+    private let style: VividChartStyle
+    private let theme: VividChartTheme?
+
+    public init(segments: [VividDonutSegment], centerText: String = "", unit: String = "",
+                theme: VividChartTheme? = nil, style: VividChartStyle = .init()) {
+        self.theme = theme
+        self.style = style
         self.segments = segments
         self.centerText = centerText
         self.unit = unit
@@ -50,29 +61,37 @@ public struct VividDonutChart: View {
     public var body: some View {
         let shares = DistributionData.fractions(segments.map(\.value))
         let ends = shares.reduce(into: [0.0]) { $0.append($0.last! + $1) }
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 18) {
-                ring(ends).frame(minWidth: 130)
-                legend(shares).fixedSize(horizontal: true, vertical: false)
+        if style.showLegend {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 18) {
+                    ring(ends).frame(minWidth: min(130, max(1, style.ringMaxDiameter)))
+                    legend(shares).fixedSize(horizontal: true, vertical: false)
+                }
+                VStack(spacing: 16) {
+                    ring(ends)
+                    legend(shares)
+                }
             }
-            VStack(spacing: 16) {
-                ring(ends)
-                legend(shares)
-            }
+        } else {
+            ring(ends)
+                .accessibilityValue(segments.indices.map { i in
+                    segments[i].label + " " + shares[i].formatted(.percent)
+                }.joined(separator: ", "))
         }
     }
 
     private func ring(_ ends: [Double]) -> some View {
         GeometryReader { proxy in
             let size = min(proxy.size.width, proxy.size.height)
-            let width = size * 0.13
+            let ratio = min(0.3, max(0.02, style.ringWidthRatio))
+            let width = size * ratio
             ZStack {
-                Circle().stroke(.secondary.opacity(0.16), lineWidth: width)
+                Circle().stroke(theme?.track ?? Color.secondary.opacity(0.16), lineWidth: width)
                 ForEach(segments.indices, id: \.self) { i in
                     let share = ends[i + 1] - ends[i]
                     if share > 0 {
                         // Reserve room for both round caps and a small gap between neighbors.
-                        let inset = 0.027
+                        let inset = asin(Double(ratio / (1 - ratio))) / (2 * .pi) + 0.003
                         if share <= 2 * inset {
                             let angle = (ends[i] + share / 2) * 2 * Double.pi
                             let radius = (size - width) / 2
@@ -94,15 +113,15 @@ public struct VividDonutChart: View {
                     Text(ends.last == 0 ? copy.noData : centerText)
                         .font(.system(size: size * 0.19, weight: .bold))
                     if ends.last != 0 && !unit.isEmpty {
-                        Text(unit).font(.system(size: size * 0.11)).foregroundStyle(.secondary)
+                        Text(unit).font(.system(size: size * 0.11)).foregroundStyle(theme?.secondaryText ?? Color.secondary)
                     }
                 }
-                .lineLimit(1).minimumScaleFactor(0.45).frame(width: size * 0.64)
+                .lineLimit(1).minimumScaleFactor(0.45).frame(width: size * min(0.64, 0.92 - 2 * ratio))
             }
             .padding(width / 2)
         }
         .aspectRatio(1, contentMode: .fit)
-        .frame(maxWidth: 220)
+        .frame(maxWidth: style.ringMaxDiameter.isFinite ? max(1, style.ringMaxDiameter) : 220)
         .accessibilityElement(children: .combine)
     }
 
@@ -129,48 +148,66 @@ public struct VividHeatmapChart: View {
     private let rows: Int
     @Environment(\.colorScheme) private var scheme
     private let palette: [Color]
+    private let theme: VividChartTheme?
+    private let style: VividChartStyle
+    private let metric: VividMetric?
     private var colors: [Color] {
-        palette.count >= 2 ? palette : VividChartTheme.standard(for: scheme).activityColors(for: scheme)
+        palette.count >= 2 ? palette : (theme ?? .standard(for: scheme)).activityColors(for: scheme)
     }
     private let labels: [String]
 
-    public init(values: [Double], rows: Int = 5, colors: [Color] = [], labels: [String] = []) {
+    public init(values: [Double], rows: Int = 5, colors: [Color] = [], labels: [String] = [],
+                theme: VividChartTheme? = nil, style: VividChartStyle = .init(), metric: VividMetric? = nil) {
+        self.theme = theme
+        self.style = style
+        self.metric = metric
         self.values = values
         self.rows = min(max(1, rows), max(1, values.count))
         self.palette = colors
         self.labels = labels
     }
 
+    private func cellValue(_ index: Int) -> String {
+        let value = values[index]
+        if let metric { return value.isFinite ? metric.value(value, locale: locale, spoken: true) : copy.noData }
+        return value.isFinite && value > 0 ? value.formatted(.number.locale(locale)) : copy.noActivity
+    }
+
     public var body: some View {
-        let levels = DistributionData.levels(values, count: colors.count)
+        let spacing = min(0.8, max(0, style.cellSpacingRatio))
+        let corner = min(0.5, max(0, style.cellCornerRatio))
+        let colors = self.colors
+        let levels = DistributionData.levels(values, count: colors.count, domain: metric?.domain)
         let columns = max(1, (values.count + rows - 1) / rows)
         VStack(alignment: .trailing, spacing: 16) {
             if values.isEmpty {
                 Text(copy.noData).frame(maxWidth: .infinity)
             } else {
                 GeometryReader { proxy in
-                    let step = proxy.size.width / (CGFloat(columns) - 0.22)
-                    let side = step * 0.78
+                    let step = proxy.size.width / (CGFloat(columns) - spacing)
+                    let side = step * (1 - spacing)
                     ForEach(values.indices, id: \.self) { i in
-                        RoundedRectangle(cornerRadius: side * 0.22)
+                        RoundedRectangle(cornerRadius: side * corner)
                             .fill(colors[levels[i]])
                             .frame(width: side, height: side)
                             .position(x: CGFloat(i / rows) * step + side / 2,
                                       y: CGFloat(i % rows) * step + side / 2)
-                            .accessibilityLabel(labels.indices.contains(i) ? labels[i] : copy.day(i + 1))
-                            .accessibilityValue(levels[i] == 0 ? copy.noActivity : values[i].formatted(.number.locale(locale)))
+                            .accessibilityLabel(labels.indices.contains(i) ? labels[i] : metric.map { $0.title + " " + String(i + 1) } ?? copy.day(i + 1))
+                            .accessibilityValue(cellValue(i))
                     }
                 }
-                .aspectRatio((CGFloat(columns) - 0.22) / (CGFloat(rows) - 0.22), contentMode: .fit)
-                HStack(spacing: 5) {
-                    Text(copy.less)
-                    ForEach(colors.indices, id: \.self) { i in
-                        RoundedRectangle(cornerRadius: 2).fill(colors[i]).frame(width: 12, height: 12)
+                .aspectRatio((CGFloat(columns) - spacing) / (CGFloat(rows) - spacing), contentMode: .fit)
+                if style.showLegend {
+                    HStack(spacing: 5) {
+                        Text(copy.less)
+                        ForEach(colors.indices, id: \.self) { i in
+                            RoundedRectangle(cornerRadius: 12 * corner).fill(colors[i]).frame(width: 12, height: 12)
+                        }
+                        Text(copy.more)
                     }
-                    Text(copy.more)
+                    .font(.footnote).foregroundStyle(theme?.secondaryText ?? Color.secondary)
+                    .accessibilityHidden(true)
                 }
-                .font(.footnote).foregroundStyle(.secondary)
-                .accessibilityHidden(true)
             }
         }
     }

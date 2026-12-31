@@ -97,7 +97,7 @@ public struct VividCaloriesCard: View {
                     .font(.caption).foregroundStyle(theme.secondaryText)
             } else { Text(copy.loggedAverage).font(.caption).foregroundStyle(theme.secondaryText) }
             if series.isAggregated { Text(copy.weeklyAverage).font(.caption2).foregroundStyle(theme.secondaryText) }
-            VividRoundedBarChart(points: series.points, goal: goal, selection: $selectedDate, calendar: calendar, theme: theme, style: style)
+            VividRoundedBarChart(points: series.points, goal: goal, selection: $selectedDate, calendar: calendar, theme: theme, style: style, metric: copy.caloriesMetric)
                 .frame(height: min(chartHeight, 300))
             Divider().overlay(theme.grid)
             HStack(alignment: .top, spacing: 8) {
@@ -152,7 +152,7 @@ public struct VividWeightCard: View {
             }
             Text(copy.average("\(format.number(stats.average, decimals: 1)) \(copy.kg)"))
                 .font(.caption).foregroundStyle(theme.secondaryText)
-            VividSmoothAreaChart(points: points, selection: $selectedDate, calendar: calendar, theme: theme, style: style)
+            VividSmoothAreaChart(points: points, selection: $selectedDate, calendar: calendar, theme: theme, style: style, metric: copy.weightMetric)
                 .frame(height: min(chartHeight, 300))
             Divider().overlay(theme.grid)
             HStack(alignment: .top, spacing: 8) {

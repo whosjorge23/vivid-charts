@@ -7,6 +7,7 @@ public struct VividMacronutrientsCard: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.locale) private var locale
     private let carbs, protein, fats, fiber, calories: Double
+    private let style: VividChartStyle
     private let theme: VividChartTheme?
 
     private let carbsColor, proteinColor, fatsColor, fiberColor: Color?
@@ -15,7 +16,7 @@ public struct VividMacronutrientsCard: View {
     public init(carbs: Double, protein: Double, fats: Double, fiber: Double,
                 calories: Double, theme: VividChartTheme? = nil,
                 carbsColor: Color? = nil, proteinColor: Color? = nil,
-                fatsColor: Color? = nil, fiberColor: Color? = nil) {
+                fatsColor: Color? = nil, fiberColor: Color? = nil, style: VividChartStyle = .init()) {
         self.carbs = carbs
         self.protein = protein
         self.fats = fats
@@ -25,6 +26,7 @@ public struct VividMacronutrientsCard: View {
         self.proteinColor = proteinColor
         self.fatsColor = fatsColor
         self.fiberColor = fiberColor
+        self.style = style
         self.theme = theme
     }
 
@@ -49,7 +51,7 @@ public struct VividMacronutrientsCard: View {
             VividDonutChart(
                 segments: segments(for: scheme, labels: copy),
                 centerText: VividChartFormat(locale: locale, copy: copy).number(calories),
-                unit: copy.kcal
+                unit: copy.kcal, theme: theme, style: style
             )
         }
         .distributionCard(theme: palette)
@@ -62,12 +64,18 @@ public struct VividWorkoutActivityCard: View {
     private let values: [Double]
     private let rows: Int
     private let labels: [String]
+    private let style: VividChartStyle
     private let theme: VividChartTheme?
 
-    public init(values: [Double], rows: Int = 5, labels: [String] = [], theme: VividChartTheme? = nil) {
+    private let colors: [Color]
+
+    public init(values: [Double], rows: Int = 5, labels: [String] = [], theme: VividChartTheme? = nil,
+                colors: [Color] = [], style: VividChartStyle = .init()) {
+        self.colors = colors
         self.values = values
         self.rows = rows
         self.labels = labels
+        self.style = style
         self.theme = theme
     }
 
@@ -76,7 +84,7 @@ public struct VividWorkoutActivityCard: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(copy.workoutActivity).textCase(.uppercase).font(.headline).foregroundStyle(palette.secondaryText)
             Text(copy.activeDays(values.filter { $0.isFinite && $0 > 0 }.count)).font(.largeTitle.bold())
-            VividHeatmapChart(values: values, rows: rows, colors: palette.activityColors(for: scheme), labels: labels)
+            VividHeatmapChart(values: values, rows: rows, colors: colors, labels: labels, theme: palette, style: style)
         }
         .distributionCard(theme: palette)
     }

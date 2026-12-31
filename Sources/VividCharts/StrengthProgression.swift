@@ -156,7 +156,7 @@ public struct VividStrengthProgressionChart: View {
             let layout = PlotLayout(width: proxy.size.width, height: proxy.size.height,
                                     axisWidth: min(40, proxy.size.width * 0.24), count: days.count, axis: axis)
             ZStack(alignment: .topLeading) {
-                ChartAxes(layout: layout, points: days, theme: theme, style: style, calories: false, calendar: calendar)
+                ChartAxes(layout: layout, points: days, theme: theme, style: style, calendar: calendar, metric: VividMetric(metricName))
                 Path { path in
                     path.move(to: CGPoint(x: 0, y: layout.y(record)))
                     path.addLine(to: CGPoint(x: layout.plotWidth, y: layout.y(record)))

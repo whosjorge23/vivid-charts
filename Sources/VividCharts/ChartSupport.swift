@@ -42,13 +42,7 @@ struct VividChartFormat {
         guard let value, value.isFinite else { return copy.missing }
         return (value > 0 ? "+" : "") + number(value, decimals: decimals)
     }
-    func axisLabel(_ value: Double, step: Double, calories: Bool) -> String {
-        if calories && value >= 1000 {
-            return (value / 1000).formatted(.number.locale(locale).precision(.fractionLength(0...2))) + copy.thousands
-        }
-        let decimals = abs(step - step.rounded()) < 0.000001 ? 0 : abs(step * 10 - (step * 10).rounded()) < 0.000001 ? 1 : 2
-        return number(value, decimals: calories ? 0 : decimals)
-    }
+
 }
 
 struct ChartAxes: View {
@@ -59,12 +53,13 @@ struct ChartAxes: View {
     let points: [VividChartPoint]
     let theme: VividChartTheme
     let style: VividChartStyle
-    let calories: Bool
     let calendar: Calendar
+
+    let metric: VividMetric
 
     private var labelIndices: [Int] {
         guard !points.isEmpty else { return [] }
-        let weekly = points.count <= 7 && points.allSatisfy { $0.date == $0.endDate }
+        let weekly = metric.xLabel == nil && points.count <= 7 && points.allSatisfy { $0.date == $0.endDate }
         let maxLabels = max(2, Int(layout.plotWidth / (weekly ? 35 : 61)))
         let n = min(points.count, weekly ? min(7, maxLabels) : min(5, maxLabels))
         guard n > 1 else { return [0] }
@@ -81,16 +76,16 @@ struct ChartAxes: View {
                 }.stroke(theme.grid, style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
             }
             ForEach(Array(layout.axis.ticks.enumerated()), id: \.offset) { _, tick in
-                Text(format.axisLabel(tick, step: layout.axis.step, calories: calories))
+                Text(metric.tick(tick, step: layout.axis.step, locale: locale))
                     .font(.caption2.monospacedDigit()).foregroundStyle(theme.secondaryText)
                     .lineLimit(1).minimumScaleFactor(0.65)
                     .frame(width: layout.axisWidth, alignment: .trailing)
                     .position(x: layout.plotWidth + 5 + layout.axisWidth / 2, y: layout.y(tick))
             }
             ForEach(labelIndices, id: \.self) { index in
-                let weekly = points.count <= 7 && points.allSatisfy { $0.date == $0.endDate }
+                let weekly = metric.xLabel == nil && points.count <= 7 && points.allSatisfy { $0.date == $0.endDate }
                 let w = min(layout.plotWidth, weekly ? 35.0 : 60.0)
-                Text(format.date(points[index].date, template: weekly ? "EEE" : "MMMd", calendar: calendar))
+                Text(metric.xLabel?(points[index], locale) ?? format.date(points[index].date, template: weekly ? "EEE" : "MMMd", calendar: calendar))
                     .font(.caption2).foregroundStyle(theme.secondaryText)
                     .lineLimit(1).minimumScaleFactor(0.65).frame(width: w)
                     .position(x: min(layout.plotWidth - w / 2, max(w / 2, layout.x(index))), y: layout.bottom + 15)
@@ -109,9 +104,10 @@ struct ChartTooltip: View {
     let value: String
     let theme: VividChartTheme
     let calendar: Calendar
+    var caption: String? = nil
     var body: some View {
         HStack(spacing: 5) {
-            Text(format.dateRange(point, calendar: calendar)).foregroundStyle(theme.secondaryText)
+            Text(caption ?? format.dateRange(point, calendar: calendar)).foregroundStyle(theme.secondaryText)
             Text(value).fontWeight(.semibold).foregroundStyle(theme.highlight)
         }
         .font(.caption2.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.65)

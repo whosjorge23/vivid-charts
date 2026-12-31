@@ -1,6 +1,6 @@
 # VividCharts integration guide
 
-VividCharts provides reusable SwiftUI components originally designed for the Trends screen and calorie details in Gym Bro. It draws charts with `GeometryReader`, `Path`, SwiftUI shapes and gradients. UIKit provides haptic feedback. The package uses no Swift Charts, web views or third-party libraries.
+VividCharts provides reusable SwiftUI charts for dated observations, discrete categories, proportions and grids. It draws charts with `GeometryReader`, `Path`, SwiftUI shapes and gradients. UIKit provides haptic feedback. The package uses no Swift Charts, web views or third-party libraries.
 
 ## Requirements
 
@@ -14,7 +14,10 @@ VividCharts provides reusable SwiftUI components originally designed for the Tre
 2. Open `Demo/VividChartsDemo.xcodeproj` in Xcode.
 3. Choose the `VividChartsDemo` scheme and an iPhone simulator running iOS 17 or later.
 4. Press **Run** (⌘R). The project already references the local package in the parent directory.
-5. Tap the button next to Calories to open the detail sheet. Use the globe menu to select English, Italian or the system language. Use the top-right menu to switch between System, Light and Dark. Find the previews in `Demo/VividChartsDemo/VividChartsDemoApp.swift`.
+5. Choose Bars, Area, Donut or Map. Scroll through the controls to change the preview. Tap Play on bars or areas to replay the entrance animation. Tap or drag over the plot to test selection and tooltips.
+6. Open **Data** to edit sample categories and values, try dates, change segment colors or configure heatmap cells and levels. **VividMetric** controls units, formatting and ranges. **VividChartTheme** controls the shared colors and corner radius. The area controls also produce a straight line chart when smoothing and fill are off.
+7. Open **Fitness cards and details** at the bottom for the strength, nutrition, activity and weight examples. Edit the exercise, goal, period and labels there. In dynamic labels, use `{1}` for the value and `{2}` for the total in `loggedDays`. Tap the button next to Calories to open the detail sheet and inspect sheet and tile colors.
+8. Use the globe and appearance menus to change language and color scheme. The counterclockwise arrow resets the chart settings across all examples. Edits last for the current session. The demo source is in `Demo/VividChartsDemo/ChartStudio.swift`.
 
 To run on a physical device, you may need to select your team under Signing & Capabilities and change the demo bundle identifier (`com.gymbro.charts.demo`).
 
@@ -77,6 +80,39 @@ let weights = [
 - `period` sets the initial range for a card or detail sheet. The built-in picker handles subsequent changes. To control the range externally, use the standalone charts with `VividChartData`.
 - The demo uses sample values based on the December 20, 2026 mockups. It contains no records from the Gym Bro database.
 
+### Customize a chart for your app
+
+Use the same metric for a time series and a heatmap. The chart reads the locale from SwiftUI.
+
+```swift
+struct TemperatureHistory: View {
+    let observations: [VividChartPoint]
+
+    var body: some View {
+        var temperature = VividMetric("Temperature", unit: "°C", spokenUnit: "degrees Celsius", decimals: 1)
+        temperature.domain = -20...40
+        temperature.axisLabel = { value, locale in
+            value.formatted(.number.locale(locale)) + "°"
+        }
+        let style = VividChartStyle(lineWidth: 2, showAreaFill: false, smoothLine: false,
+                                    cellSpacingRatio: 0.1, cellCornerRatio: 0.15)
+        return VStack {
+            VividSmoothAreaChart(points: observations, style: style, metric: temperature)
+                .frame(height: 200)
+            VividHeatmapChart(values: observations.map { $0.value ?? .nan }, rows: 7,
+                              colors: [.blue, .cyan, .yellow, .orange, .red],
+                              style: style, metric: temperature)
+        }
+    }
+}
+```
+
+- Bars and areas accept negative values and zero. A supplied domain expands to include observations, the bar baseline and any goal. Heatmaps divide the domain into equal color intervals and clamp outliers to the end colors. Without a domain they use the activity scale described below.
+- Set `valueLabel` to format the entire tooltip and spoken value, for example `metric.valueLabel = { value, locale in value.formatted(.currency(code: "EUR").locale(locale)) }`. Set `goalLabel` for the complete goal caption. Set `xLabel` to format a dated point on the axis, in the tooltip and in VoiceOver.
+- For categories, pass `categories: [VividCategory("Basic", value: 30), .init("Pro", value: 70)]` and a metric. Labels replace dates and selection uses a zero-based optional integer index. Input order is preserved.
+- Set `showLegend` for donuts and heatmaps. Adjust `ringWidthRatio` (0.02–0.30) and `ringMaxDiameter` in points. Heatmap spacing is a fraction of cell pitch (0–0.8), and corner radius is a fraction of cell width (0–0.5).
+- Standalone bars and areas now default to unitless numbers. For the previous fitness units, pass `metric: labels.caloriesMetric` or `metric: labels.weightMetric` using `VividChartLabels.localized(for: locale)`. The fitness cards already supply these metrics.
+
 ### Use charts without cards
 
 ```swift
@@ -92,7 +128,8 @@ struct CaloriesChartOnly: View {
             VividRoundedBarChart(
                 points: series.points,
                 goal: 2850,
-                selection: $selectedDate
+                selection: $selectedDate,
+                metric: VividChartLabels.localized(for: .current).caloriesMetric
             )
             .frame(height: 220)
         }
@@ -111,7 +148,8 @@ struct WeightChartOnly: View {
     var body: some View {
         VividSmoothAreaChart(
             points: VividChartData.weight(entries, period: .month),
-            selection: $selectedDate
+            selection: $selectedDate,
+            metric: VividChartLabels.localized(for: .current).weightMetric
         )
         .frame(height: 200)
     }
@@ -248,7 +286,7 @@ Run the following command from the package root. Adjust the simulator name to ma
 xcodebuild test -scheme VividCharts -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
 ```
 
-The 24 XCTest cases cover date ranges, aggregation, missing and invalid values, statistics, dynamic axes, daylight saving time, donut proportions, heatmap levels, strength estimates, localization and theme colors. On Linux, `swift test` exercises only the Foundation logic. The UI components compile on iOS.
+The XCTest cases cover signed scales, category selection, custom rendering, date ranges, aggregation, missing and invalid values, statistics, dynamic axes, daylight saving time, donut proportions, heatmap levels, strength estimates, localization and theme colors. On Linux, `swift test` exercises only the Foundation logic. The UI components compile on iOS.
 
 In Xcode, check the four previews, period changes, selection gestures in the sheet, missing data and both light and dark appearance. Check haptic feedback on a physical iPhone.
 
@@ -265,6 +303,8 @@ VividCharts/
 │   ├── ChartLabels.swift
 │   ├── ChartTheme.swift
 │   ├── ChartSupport.swift
+│   ├── CategoryCharts.swift
+│   ├── ChartMetricFormat.swift
 │   ├── RoundedBarChart.swift
 │   ├── SmoothAreaChart.swift
 │   ├── ChartCards.swift

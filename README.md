@@ -2,9 +2,9 @@
 
 ![Swift 5.9+](https://img.shields.io/badge/Swift-5.9%2B-orange) ![iOS 17+](https://img.shields.io/badge/iOS-17%2B-blue) ![License MIT](https://img.shields.io/badge/License-MIT-green) ![Dependencies 0](https://img.shields.io/badge/Dependencies-0-green)
 
-Customizable, lightweight native SwiftUI charts for fitness, health and analytics apps. Built with SwiftUI shapes, paths and gradients, without third-party dependencies or Swift Charts.
+Customizable, lightweight native SwiftUI charts for time series, categories, proportions and intensity maps. Built with SwiftUI shapes, paths and gradients, without third-party dependencies or Swift Charts.
 
-**Release status:** initial development release (0.1.0 planned). The 24 tests passed on an iPhone 17 Pro simulator running iOS 26.5 with Xcode 26.5.
+**Release status:** initial development release (0.1.0 planned).
 
 ## Features
 
@@ -43,26 +43,27 @@ import SwiftUI
 import VividCharts
 
 struct Example: View {
-    let calories = [VividCalorieEntry(date: .now, kcal: 2156)]
-    let weights = [VividWeightEntry(date: .now, kilograms: 58.9)]
-    @State private var showDetails = false
+    @State private var selected: Int?
 
     var body: some View {
-        ScrollView {
-            VividCaloriesCard(entries: calories, goal: 2850) {
-                showDetails = true
-            }
-            VividWeightCard(entries: weights, showsPeriodSelector: true)
-        }
-        .sheet(isPresented: $showDetails) {
-            VividCaloriesDetailView(entries: calories, goal: 2850)
-                .presentationDetents([.large])
-        }
+        VividRoundedBarChart(
+            categories: [
+                VividCategory("Web", value: 1250),
+                VividCategory("Retail", value: -320),
+                VividCategory("App", value: 820)
+            ],
+            metric: VividMetric("Net revenue", unit: "€", decimals: 2),
+            selection: $selected,
+            style: VividChartStyle(barCornerRadius: 4, showBarTracks: false)
+        )
+        .frame(height: 220)
     }
 }
 ```
 
-For general-purpose charts, use `VividRoundedBarChart` and `VividSmoothAreaChart` with `[VividChartPoint]`. Configure appearance with `VividChartTheme` and `VividChartStyle`.
+Use `categories:` for ordered labels or `points:` for dated observations. Both bar and area charts support signed values, custom units, localized formatters and optional selection bindings. See the [integration guide](GUIDE.md#customize-a-chart-for-your-app) for axis ranges, tooltips, VoiceOver, line styles and legends.
+
+The fitness cards and strength tracker are optional examples of domain-specific components.
 
 ## Strength progression
 
@@ -103,7 +104,7 @@ Both cards follow light and dark mode. To change individual ring and legend colo
 
 ## Demo and tests
 
-Open `Demo/VividChartsDemo.xcodeproj`, choose the VividChartsDemo scheme and an iOS 17+ simulator, then run. The demo references the local package and includes SwiftUI previews. Run tests with `xcodebuild test -scheme VividCharts -destination 'platform=iOS Simulator,name=iPhone 16'` from the repository root (adjust the simulator name to match your installation).
+Open `Demo/VividChartsDemo.xcodeproj`, choose the VividChartsDemo scheme and an iOS 17+ simulator, then run. The demo references the local package. Try the live controls for chart style, sample data, units, colors and labels. Open **Fitness cards and details** to see the same settings applied to cards. See the [demo guide](GUIDE.md#1-run-the-demo). Run tests with `xcodebuild test -scheme VividCharts -destination 'platform=iOS Simulator,name=iPhone 16'` from the repository root (adjust the simulator name to match your installation).
 
 The [integration guide](GUIDE.md) contains detailed API examples and data semantics. See [Contributing](CONTRIBUTING.md) and [Changelog](CHANGELOG.md).
 

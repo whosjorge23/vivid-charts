@@ -165,10 +165,13 @@ public struct VividChartAxis: Equatable, Sendable {
 
     public func fraction(for value: Double) -> Double {
         guard value.isFinite, upper > lower else { return 0 }
+        if !(upper - lower).isFinite {
+            return min(1, max(0, (value / 2 - lower / 2) / (upper / 2 - lower / 2)))
+        }
         return min(1, max(0, (value - lower) / (upper - lower)))
     }
 
-    private static func niceStep(_ raw: Double) -> Double {
+    static func niceStep(_ raw: Double) -> Double {
         guard raw.isFinite, raw > 0 else { return 1 }
         let power = pow(10, floor(log10(raw)))
         let scaled = raw / power

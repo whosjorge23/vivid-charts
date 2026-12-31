@@ -75,7 +75,7 @@ public struct VividCaloriesDetailView: View {
                             Text(copy.bucketInfo).font(.caption2).foregroundStyle(theme.secondaryText)
                         }
                         VividRoundedBarChart(points: series.points, goal: goal, selection: $selectedDate, calendar: calendar,
-                                           theme: theme, style: style)
+                                           theme: theme, style: style, metric: copy.caloriesMetric)
                             .frame(height: min(chartHeight, 350))
                         Text(copy.explore).font(.caption2).foregroundStyle(theme.secondaryText)
                             .frame(maxWidth: .infinity)
